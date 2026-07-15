@@ -36,7 +36,10 @@ http://localhost:3000
 ```bash
 npm run lint
 npm run build
+npm run refresh:check
 ```
+
+`refresh:check` 会对全部跟踪公司执行 `no-persist`、`no-snapshot`、`check-latest` 的回归检查，逐家公司输出刷新状态，并汇总 `published / needs-review / source-only / failed` 数量。存在非 `published` 结果时命令会以非零状态退出。
 
 本地页面默认优先读取 `data/earnings-snapshot.json`，所以即使没有 PostgreSQL 和 OpenAI key，也能打开 dashboard 查看已有 snapshot 数据。
 
@@ -172,7 +175,7 @@ Business Segments 面板展示公司业务分部的收入、占比、同比、�
 官方/半官方来源：
 
 - SEC submissions / Archives / CompanyFacts。
-- HKEX / 公司 IR / CNINFO 的 source provider scaffold。
+- HKEX 官方公告搜索与 CNINFO 官方财务公告自动发现，`knownReports` 作为网络或 parser 失败时的兜底。
 - `pdf-parse` 用于 PDF 文本抽取。
 
 第三方 bootstrap：

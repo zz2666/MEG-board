@@ -502,6 +502,26 @@ select:focus-visible,
   text-underline-offset: 3px;
 }
 
+.refresh-message-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.refresh-message-head strong {
+  flex: 0 0 auto;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.refresh-message-head span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .refresh-message.pending {
   border-color: rgba(202, 138, 4, 0.28);
   color: #92400e;

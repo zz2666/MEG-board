@@ -4,6 +4,8 @@ import { parsedReportToDashboardCompany } from "@/lib/parsed-to-dashboard";
 import { prisma } from "@/lib/db";
 import { readEarningsSnapshot, writeEarningsSnapshot } from "@/lib/snapshot";
 import { getCompanyConfig } from "@/lib/sources/company-config";
+import { discoverLatestCninfoEarningsAnnouncement } from "@/lib/sources/cninfo";
+import { discoverLatestHkexEarningsAnnouncement } from "@/lib/sources/hkex";
 import { persistDiscoveredSourceOnly, persistParsedEarningsReport } from "@/lib/sources/persist";
 import { parseEarningsReport } from "@/lib/sources/parser";
 import { hasPdfTextCompanyProfile } from "@/lib/sources/pdf-text-profile";
@@ -21,6 +23,7 @@ type RefreshOptions = {
 type RefreshStep =
   | "checking"
   | "source_found"
+  | "fallback"
   | "fetching"
   | "parsing"
   | "updated"
@@ -32,6 +35,16 @@ type RefreshJobEvent = {
   step: RefreshStep;
   label: string;
   at: string;
+};
+
+type ResolvedSource = {
+  sourceUrl: string;
+  sourceUrls: string[];
+  sourceTitle: string;
+  releaseDate: string;
+  discovered: boolean;
+  fallbackUsed?: boolean;
+  fallbackReason?: string;
 };
 
 function jobEvent(step: RefreshStep, label: string): RefreshJobEvent {
@@ -74,42 +87,85 @@ async function mergeSnapshot(company: Company, sourceUrl: string) {
   });
 }
 
-async function resolveSource(config: CompanySourceConfig, options: Pick<RefreshOptions, "checkLatest"> = {}) {
+function latestKnownSource(config: CompanySourceConfig): ResolvedSource | null {
   const knownReports = Object.values(config.knownReports ?? {});
   const latestKnown = knownReports.sort((first, second) => second.releaseDate.localeCompare(first.releaseDate))[0];
-  const discovered =
-    options.checkLatest && config.sourceProvider === "sec"
-      ? await discoverLatestSecEarningsFiling(config, {
-          afterFilingDate: latestKnown?.releaseDate.slice(0, 10),
-          maxCandidates: 6,
-          fallbackToLatestCandidate: true,
-        })
-      : null;
+  if (!latestKnown) return null;
+  return {
+    sourceUrl: latestKnown.sourceUrl,
+    sourceUrls: [latestKnown.sourceUrl, ...(latestKnown.alternateSourceUrls ?? [])],
+    sourceTitle: latestKnown.title,
+    releaseDate: latestKnown.releaseDate,
+    discovered: false,
+  };
+}
 
-  if (discovered && (!latestKnown || discovered.filingDate >= latestKnown.releaseDate.slice(0, 10))) {
+async function resolveSource(config: CompanySourceConfig, options: Pick<RefreshOptions, "checkLatest"> = {}) {
+  const knownSource = latestKnownSource(config);
+  if (!options.checkLatest) return knownSource;
+
+  let discovered: { documentUrl: string; title: string; releaseDate: string } | null = null;
+  try {
+    if (config.sourceProvider === "sec") {
+      const filing = await discoverLatestSecEarningsFiling(config, {
+        afterFilingDate: knownSource?.releaseDate.slice(0, 10),
+        maxCandidates: 24,
+        fallbackToLatestCandidate: false,
+      });
+      if (filing) {
+        discovered = {
+          documentUrl: filing.documentUrl,
+          title: filing.primaryDocDescription ?? `${config.name} ${filing.form}`,
+          releaseDate: filing.filingDate,
+        };
+      }
+    } else if (config.sourceProvider === "hkex-ir") {
+      const announcement = await discoverLatestHkexEarningsAnnouncement(config, {
+        afterReleaseDate: knownSource?.releaseDate,
+      });
+      if (announcement) {
+        discovered = {
+          documentUrl: announcement.documentUrl,
+          title: announcement.title,
+          releaseDate: announcement.releaseDate,
+        };
+      }
+    } else if (config.sourceProvider === "cninfo") {
+      const announcement = await discoverLatestCninfoEarningsAnnouncement(config, {
+        afterReleaseDate: knownSource?.releaseDate,
+      });
+      if (announcement) {
+        discovered = {
+          documentUrl: announcement.documentUrl,
+          title: announcement.title,
+          releaseDate: announcement.releaseDate,
+        };
+      }
+    }
+  } catch (error) {
+    if (!knownSource) throw error;
+    return {
+      ...knownSource,
+      fallbackUsed: true,
+      fallbackReason: `最新公告发现失败：${reasonFromError(error)}`,
+    };
+  }
+
+  if (discovered && (!knownSource || discovered.releaseDate.slice(0, 10) >= knownSource.releaseDate.slice(0, 10))) {
     return {
       sourceUrl: discovered.documentUrl,
-      sourceTitle: discovered.primaryDocDescription ?? `${config.name} ${discovered.form}`,
-      releaseDate: discovered.filingDate,
+      sourceUrls: [discovered.documentUrl],
+      sourceTitle: discovered.title,
+      releaseDate: discovered.releaseDate,
       discovered: true,
     };
   }
 
-  if (latestKnown) {
-    return {
-      sourceUrl: latestKnown.sourceUrl,
-      sourceTitle: latestKnown.title,
-      releaseDate: latestKnown.releaseDate,
-      discovered: false,
-    };
-  }
-
-  return null;
+  return knownSource;
 }
 
 async function fetchGenericSourceText(url: string) {
   const response = await fetchGenericSourceResponse(url);
-  if (!response.ok) throw new Error(`source fetch failed ${response.status}: ${url}`);
 
   const contentType = response.headers.get("content-type") ?? "";
   const bytes = Buffer.from(await response.arrayBuffer());
@@ -134,20 +190,22 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchGenericSourceResponse(url: string, attempts = 1) {
+async function fetchGenericSourceResponse(url: string, attempts = 3) {
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), Number(process.env.SOURCE_FETCH_TIMEOUT_MS ?? 6_000));
+    const timeout = setTimeout(() => controller.abort(), Number(process.env.SOURCE_FETCH_TIMEOUT_MS ?? 15_000));
     try {
-      return await fetch(url, {
+      const response = await fetch(url, {
         signal: controller.signal,
         headers: {
           "User-Agent": process.env.SEC_USER_AGENT ?? "earnings-dashboard/0.1 contact: zhouziyi@example.com",
           Accept: "application/pdf,text/html,application/xhtml+xml",
         },
       });
+      if (!response.ok) throw new Error(`source fetch failed ${response.status}: ${url}`);
+      return response;
     } catch (error) {
       lastError = error;
       if (attempt < attempts) {
@@ -168,9 +226,9 @@ async function fetchGenericSourceResponse(url: string, attempts = 1) {
 }
 
 function fetchWithCurl(url: string) {
-  const timeoutSeconds = String(Math.ceil(Number(process.env.SOURCE_FETCH_CURL_TIMEOUT_MS ?? 8_000) / 1000));
+  const timeoutSeconds = String(Math.ceil(Number(process.env.SOURCE_FETCH_CURL_TIMEOUT_MS ?? 30_000) / 1000));
   const connectTimeoutSeconds = String(
-    Math.ceil(Number(process.env.SOURCE_FETCH_CURL_CONNECT_TIMEOUT_MS ?? 4_000) / 1000),
+    Math.ceil(Number(process.env.SOURCE_FETCH_CURL_CONNECT_TIMEOUT_MS ?? 12_000) / 1000),
   );
   const userAgent = process.env.SEC_USER_AGENT ?? "earnings-dashboard/0.1 contact: zhouziyi@example.com";
   const args = [
@@ -179,6 +237,11 @@ function fetchWithCurl(url: string) {
     "--silent",
     "--show-error",
     "--http1.1",
+    "--retry",
+    "2",
+    "--retry-all-errors",
+    "--retry-delay",
+    "1",
     "--connect-timeout",
     connectTimeoutSeconds,
     "--max-time",
@@ -209,6 +272,23 @@ function fetchWithCurl(url: string) {
   });
 }
 
+async function fetchConfiguredSource(config: CompanySourceConfig, source: ResolvedSource) {
+  const errors: string[] = [];
+  for (const sourceUrl of source.sourceUrls) {
+    try {
+      const html =
+        config.sourceProvider === "sec" ? await fetchSecText(sourceUrl) : await fetchGenericSourceText(sourceUrl);
+      return {
+        html,
+        source: { ...source, sourceUrl, sourceUrls: [sourceUrl] },
+      };
+    } catch (error) {
+      errors.push(`${sourceUrl}: ${reasonFromError(error)}`);
+    }
+  }
+  throw new Error(errors.join("; "));
+}
+
 function reasonFromError(error: unknown) {
   return error instanceof Error ? error.message : "Unknown parser error";
 }
@@ -223,7 +303,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
   if (!config) throw new Error(`Unknown company: ${companyId}`);
   const jobEvents: RefreshJobEvent[] = [jobEvent("checking", "检查官方披露源")];
 
-  let source;
+  let source: ResolvedSource | null;
   try {
     source = await resolveSource(config, { checkLatest: options.checkLatest ?? false });
   } catch (error) {
@@ -232,6 +312,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
     return {
       status: "failed" as const,
       companyId: config.id,
+      failureStage: "discovery" as const,
       error: reason,
       jobEvents,
       message: `${config.name}: 检查官方披露源失败。原因：${reason}`,
@@ -243,9 +324,14 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
     return {
       status: "skipped" as const,
       companyId: config.id,
+      failureStage: "discovery" as const,
       jobEvents,
-      message: "No official earnings source was discovered.",
+      message: `${config.name}: 未发现可抓取的官方财报源。`,
     };
+  }
+  let fallbackUsed = Boolean(source.fallbackUsed);
+  if (source.fallbackReason) {
+    jobEvents.push(jobEvent("fallback", `回退已知公告：${source.fallbackReason}`));
   }
   jobEvents.push(
     jobEvent(
@@ -255,25 +341,56 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
   );
 
   jobEvents.push(jobEvent("fetching", "下载官方原文"));
-  let html;
+  let html: string;
   try {
-    html =
-      config.sourceProvider === "sec"
-        ? await fetchSecText(source.sourceUrl)
-        : await fetchGenericSourceText(source.sourceUrl);
+    const loaded = await fetchConfiguredSource(config, source);
+    if (loaded.source.sourceUrl !== source.sourceUrl) {
+      fallbackUsed = true;
+      jobEvents.push(jobEvent("fallback", "主下载地址失败，已使用备用官方 URL"));
+    }
+    html = loaded.html;
+    source = loaded.source;
   } catch (error) {
-    const reason = reasonFromError(error);
-    jobEvents.push(jobEvent("failed", "官方源文件下载失败"));
-    return {
-      status: "failed" as const,
-      companyId: config.id,
-      sourceUrl: source.sourceUrl,
-      sourceTitle: source.sourceTitle,
-      releaseDate: source.releaseDate,
-      error: reason,
-      jobEvents,
-      message: `${config.name}: 已发现官方源文件，但下载失败。原因：${reason}`,
-    };
+    const primaryReason = reasonFromError(error);
+    const knownSource = latestKnownSource(config);
+    if (source.discovered && knownSource && knownSource.sourceUrl !== source.sourceUrl) {
+      try {
+        jobEvents.push(jobEvent("fallback", "最新公告下载失败，回退已知公告"));
+        const loaded = await fetchConfiguredSource(config, knownSource);
+        html = loaded.html;
+        source = loaded.source;
+        fallbackUsed = true;
+      } catch (fallbackError) {
+        const reason = `${primaryReason}; 已知公告回退也失败：${reasonFromError(fallbackError)}`;
+        jobEvents.push(jobEvent("failed", "官方源文件下载失败"));
+        return {
+          status: "failed" as const,
+          companyId: config.id,
+          sourceUrl: source.sourceUrl,
+          sourceTitle: source.sourceTitle,
+          releaseDate: source.releaseDate,
+          fallbackUsed,
+          failureStage: "download" as const,
+          error: reason,
+          jobEvents,
+          message: `${config.name}: 官方源文件下载失败。原因：${reason}`,
+        };
+      }
+    } else {
+      jobEvents.push(jobEvent("failed", "官方源文件下载失败"));
+      return {
+        status: "failed" as const,
+        companyId: config.id,
+        sourceUrl: source.sourceUrl,
+        sourceTitle: source.sourceTitle,
+        releaseDate: source.releaseDate,
+        fallbackUsed,
+        failureStage: "download" as const,
+        error: primaryReason,
+        jobEvents,
+        message: `${config.name}: 官方源文件下载失败。原因：${primaryReason}`,
+      };
+    }
   }
   jobEvents.push(jobEvent("parsing", "调用确定性 parser"));
 
@@ -298,6 +415,8 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
       sourceUrl: source.sourceUrl,
       sourceTitle: source.sourceTitle,
       releaseDate: source.releaseDate,
+      fallbackUsed,
+      failureStage: "parser" as const,
       jobEvents,
       message: sourceOnlyMessage({
         companyName: config.name,
@@ -317,35 +436,83 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
       releaseDate: source.releaseDate,
     });
   } catch (error) {
-    const reason = reasonFromError(error);
-    if (options.persist && shouldUseDatabase()) {
-      await persistDiscoveredSourceOnly({
-        prisma,
-        config,
-        title: source.sourceTitle,
-        url: source.sourceUrl,
-        rawText: htmlToText(html),
-        contentHash: sha256(html),
-        reason,
-      });
+    const primaryReason = reasonFromError(error);
+    const knownSource = latestKnownSource(config);
+    if (source.discovered && knownSource && knownSource.sourceUrl !== source.sourceUrl) {
+      try {
+        jobEvents.push(jobEvent("fallback", "最新公告 parser 失败，回退已知公告"));
+        const loaded = await fetchConfiguredSource(config, knownSource);
+        const fallbackParsed = await parseEarningsReport({
+          config,
+          html: loaded.html,
+          sourceUrl: loaded.source.sourceUrl,
+          sourceTitle: loaded.source.sourceTitle,
+          releaseDate: loaded.source.releaseDate,
+        });
+        parsed = fallbackParsed;
+        html = loaded.html;
+        source = loaded.source;
+        fallbackUsed = true;
+      } catch (fallbackError) {
+        const reason = `${primaryReason}; 已知公告回退也失败：${reasonFromError(fallbackError)}`;
+        if (options.persist && shouldUseDatabase()) {
+          await persistDiscoveredSourceOnly({
+            prisma,
+            config,
+            title: source.sourceTitle,
+            url: source.sourceUrl,
+            rawText: htmlToText(html),
+            contentHash: sha256(html),
+            reason,
+          });
+        }
+        jobEvents.push(jobEvent("needs_review", "源文件已抓取，parser 失败，等待人工校验"));
+        return {
+          status: "needs-review" as const,
+          companyId: config.id,
+          sourceUrl: source.sourceUrl,
+          sourceTitle: source.sourceTitle,
+          releaseDate: source.releaseDate,
+          parserProfile: config.parserProfile,
+          fallbackUsed,
+          failureStage: "parser" as const,
+          error: reason,
+          jobEvents,
+          message: sourceOnlyMessage({ companyName: config.name, discovered: source.discovered, reason }),
+        };
+      }
+    } else {
+      const reason = primaryReason;
+      if (options.persist && shouldUseDatabase()) {
+        await persistDiscoveredSourceOnly({
+          prisma,
+          config,
+          title: source.sourceTitle,
+          url: source.sourceUrl,
+          rawText: htmlToText(html),
+          contentHash: sha256(html),
+          reason,
+        });
+      }
+      jobEvents.push(jobEvent("needs_review", "源文件已抓取，parser 失败，等待人工校验"));
+      return {
+        status: "needs-review" as const,
+        companyId: config.id,
+        sourceUrl: source.sourceUrl,
+        sourceTitle: source.sourceTitle,
+        releaseDate: source.releaseDate,
+        parserProfile: config.parserProfile,
+        fallbackUsed,
+        failureStage: "parser" as const,
+        error: reason,
+        jobEvents,
+        message: sourceOnlyMessage({ companyName: config.name, discovered: source.discovered, reason }),
+      };
     }
-    jobEvents.push(jobEvent("needs_review", "源文件已抓取，parser 失败，等待人工校验"));
+  }
 
-    return {
-      status: "needs-review" as const,
-      companyId: config.id,
-      sourceUrl: source.sourceUrl,
-      sourceTitle: source.sourceTitle,
-      releaseDate: source.releaseDate,
-      parserProfile: config.parserProfile,
-      error: reason,
-      jobEvents,
-      message: sourceOnlyMessage({
-        companyName: config.name,
-        discovered: source.discovered,
-        reason,
-      }),
-    };
+  if (!parsed) {
+    throw new Error(`${config.name}: parser completed without a report`);
   }
   const company = parsedReportToDashboardCompany(config, parsed);
 
@@ -364,8 +531,11 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
     sourceUrl: parsed.sourceUrl,
     sourceTitle: parsed.sourceTitle,
     releaseDate: parsed.releaseDate,
+    fallbackUsed,
     jobEvents,
-    message: `${config.name} ${parsed.periodLabel} parsed and updated.`,
+    message: fallbackUsed
+      ? `${config.name} ${parsed.periodLabel}: 已回退可靠官方公告并更新。`
+      : `${config.name} ${parsed.periodLabel}: 已解析并更新。`,
     company,
   };
 }

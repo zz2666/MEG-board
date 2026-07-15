@@ -180,11 +180,11 @@ export function parseDisclosureChange(text: string, pattern: RegExp, label: stri
 }
 
 export function yoy(current: number, prior: number) {
-  return round(((current - prior) / prior) * 100);
+  return prior === 0 ? 0 : round(((current - prior) / Math.abs(prior)) * 100);
 }
 
 export function qoq(current: number, previous: number) {
-  return round(((current - previous) / previous) * 100);
+  return previous === 0 ? 0 : round(((current - previous) / Math.abs(previous)) * 100);
 }
 
 export function maybeQoq(current: number, previous: number | null | undefined) {

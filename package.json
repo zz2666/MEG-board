@@ -17,7 +17,8 @@
     "snapshot:repair": "tsx -r tsconfig-paths/register scripts/repair-snapshot.ts",
     "snapshot:akshare": "npm run import:akshare -- --all --snapshot",
     "snapshot:earnings": "npm run import:earnings -- --implemented --snapshot",
-    "refresh:earnings": "tsx -r tsconfig-paths/register scripts/refresh-earnings.ts"
+    "refresh:earnings": "tsx -r tsconfig-paths/register scripts/refresh-earnings.ts",
+    "refresh:check": "npm run refresh:earnings -- --all --no-persist --no-snapshot --check-latest"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

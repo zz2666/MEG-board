@@ -340,6 +340,37 @@ const sec6kCompanyProfiles: Record<string, Sec6kCompanyProfile> = {
       },
     ],
   },
+  bilibili: {
+    fiscalYear: 2026,
+    fiscalQuarter: "Q1",
+    periodLabel: "2026 Q1",
+    reportDate: "2026-03-31",
+    currencyUnit: "RMB bn",
+    scale: 0.000001,
+    valueIndexes: { priorYear: 0, previousQuarter: 1, current: 2 },
+    revenueLabel: "Total net revenues",
+    costOfRevenueLabel: "Cost of revenues",
+    operatingProfitLabel: "Profit from operations",
+    netIncomeLabel: "Net (loss)/profit attributable to the Bilibili Inc.",
+    segments: [
+      {
+        name: "Value-added services",
+        rowLabel: "Value-added services (VAS)",
+        driver: "直播、大会员及其他增值服务收入。",
+      },
+      {
+        name: "Advertising",
+        rowLabel: "Advertising",
+        driver: "广告收入受品牌广告与效果广告需求增长驱动。",
+      },
+      {
+        name: "Mobile games",
+        rowLabel: "Mobile games",
+        driver: "移动游戏收入主要来自自研及代理游戏。",
+      },
+    ],
+    aiSummary: "公司继续把 AI 用于内容理解、推荐、创作工具和广告效率提升，暂未单独披露 AI 收入。",
+  },
 };
 
 function cellsFromRow(rowHtml: string) {

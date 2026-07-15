@@ -62,12 +62,25 @@ type RefreshState = {
   error?: string;
   sourceUrl?: string;
   sourceTitle?: string;
+  fallbackUsed?: boolean;
+  failureStage?: "discovery" | "download" | "parser";
   jobEvents?: Array<{
     step: string;
     label: string;
     at: string;
   }>;
 };
+
+function refreshOutcomeLabel(state: RefreshState) {
+  if (state.loading) return "检查中";
+  if (state.status === "published") return state.fallbackUsed ? "回退公告后已更新" : "已更新";
+  if (state.status === "source-only") return "已抓源但待 parser";
+  if (state.status === "needs-review") return "parser 失败待校验";
+  if (state.status === "failed" && state.failureStage === "download") return "下载失败";
+  if (state.status === "failed" && state.failureStage === "discovery") return "公告发现失败";
+  if (state.status === "skipped") return "未发现官方公告";
+  return state.error ? "刷新失败" : "检查完成";
+}
 
 const statusStyles = {
   已发布: "status published",
@@ -436,6 +449,8 @@ export default function Home() {
         error?: string;
         sourceUrl?: string;
         sourceTitle?: string;
+        fallbackUsed?: boolean;
+        failureStage?: RefreshState["failureStage"];
         jobEvents?: RefreshState["jobEvents"];
       };
       if (!response.ok) throw new Error(payload.error ?? `Refresh API ${response.status}`);
@@ -455,6 +470,8 @@ export default function Home() {
         message: payload.message ?? "财报源已检查。",
         sourceUrl: payload.sourceUrl,
         sourceTitle: payload.sourceTitle,
+        fallbackUsed: payload.fallbackUsed,
+        failureStage: payload.failureStage,
         jobEvents: payload.jobEvents,
       });
     } catch (error) {
@@ -608,7 +625,10 @@ export default function Home() {
               .filter(Boolean)
               .join(" ")}
           >
-            <div>{refreshForActive.error ?? refreshForActive.message}</div>
+            <div className="refresh-message-head">
+              <strong>{refreshOutcomeLabel(refreshForActive)}</strong>
+              <span>{refreshForActive.error ?? refreshForActive.message}</span>
+            </div>
             {refreshForActive.sourceUrl ? (
               <a href={refreshForActive.sourceUrl} target="_blank" rel="noreferrer">
                 {refreshForActive.sourceTitle ?? "查看官方源文件"}

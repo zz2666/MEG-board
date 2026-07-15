@@ -55,6 +55,17 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "sec-6k-standard",
     filingKeywords: ["announces results", "financial results", "quarter ended", "cloud"],
     excludeFilingKeywords: ["annual general meeting", "share repurchase", "circular"],
+    knownReports: {
+      "2026Q4": {
+        fiscalYear: 2026,
+        fiscalQuarter: "Q4",
+        periodLabel: "2026 Q4",
+        releaseDate: "2026-05-13T19:30:00.000+08:00",
+        title: "Alibaba Group March Quarter 2026 and Fiscal Year 2026 Results",
+        sourceUrl:
+          "https://www.sec.gov/Archives/edgar/data/1577552/000110465926060224/tm2614494d1_ex99-1.htm",
+      },
+    },
   },
   {
     id: "jd",
@@ -81,6 +92,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     irUrl: "https://www.cninfo.com.cn/",
     sourceProvider: "cninfo",
     parserProfile: "pdf-text-standard",
+    cninfoOrgId: "9900023871",
     filingKeywords: ["季度报告", "年度报告", "营业收入", "归属于上市公司股东的净利润"],
     knownReports: {
       "2026Q1": {
@@ -89,7 +101,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
         periodLabel: "2026 Q1",
         releaseDate: "2026-04-23T00:00:00.000+08:00",
         title: "中文在线 2026年一季度报告",
-        sourceUrl: "http://static.cninfo.com.cn/finalpage/2026-04-23/1225157283.PDF",
+        sourceUrl: "https://static.cninfo.com.cn/finalpage/2026-04-23/1225157283.PDF",
       },
     },
   },
@@ -112,7 +124,10 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
         periodLabel: "2026 Q1",
         releaseDate: "2026-05-27T00:00:00.000+08:00",
         title: "Kuaishou Technology 2026 First Quarter Results Announcement",
-        sourceUrl: "https://ir.kuaishou.com/static-files/51eda7e7-a9e8-43c1-b688-43f131104d98",
+        sourceUrl: "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0527/2026052700436.pdf",
+        alternateSourceUrls: [
+          "https://ir.kuaishou.com/static-files/51eda7e7-a9e8-43c1-b688-43f131104d98",
+        ],
       },
     },
   },
@@ -144,6 +159,17 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "sec-6k-standard",
     filingKeywords: ["financial results", "announces first quarter", "quarter ended", "advertising"],
     excludeFilingKeywords: ["annual general meeting", "share repurchase", "circular", "date of board meeting", "date of publication"],
+    knownReports: {
+      "2026Q1": {
+        fiscalYear: 2026,
+        fiscalQuarter: "Q1",
+        periodLabel: "2026 Q1",
+        releaseDate: "2026-05-19T18:00:00.000+08:00",
+        title: "Bilibili First Quarter 2026 Financial Results",
+        sourceUrl:
+          "https://www.sec.gov/Archives/edgar/data/1723690/000119312526229680/d157629dex991.htm",
+      },
+    },
   },
   {
     id: "meituan",
@@ -205,6 +231,17 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "sec-6k-standard",
     filingKeywords: ["reports unaudited first quarter", "total revenues were", "paid membership"],
     excludeFilingKeywords: ["annual general meeting", "share repurchase", "circular", "proxy", "change of non-executive director"],
+    knownReports: {
+      "2026Q1": {
+        fiscalYear: 2026,
+        fiscalQuarter: "Q1",
+        periodLabel: "2026 Q1",
+        releaseDate: "2026-06-03T18:00:00.000+08:00",
+        title: "Zhihu First Quarter 2026 Unaudited Financial Results",
+        sourceUrl:
+          "https://www.sec.gov/Archives/edgar/data/1835724/000110465926069924/tm2616778d1_ex99-1.htm",
+      },
+    },
   },
   {
     id: "trip",

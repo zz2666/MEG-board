@@ -21,6 +21,7 @@ export type CompanySourceConfig = {
   irUrl?: string;
   secCik?: string;
   hkexCode?: string;
+  cninfoOrgId?: string;
   logoUrl?: string;
   sourceProvider: SourceProvider;
   parserProfile?: ParserProfile;
@@ -35,9 +36,16 @@ export type CompanySourceConfig = {
       periodLabel: string;
       releaseDate: string;
       sourceUrl: string;
+      alternateSourceUrls?: string[];
       title: string;
     }
   >;
+};
+
+export type DiscoveredEarningsSource = {
+  releaseDate: string;
+  title: string;
+  documentUrl: string;
 };
 
 export type ParsedFinancialMetric = {

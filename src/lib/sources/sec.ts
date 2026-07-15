@@ -168,6 +168,16 @@ function hasStrongEarningsSignal(text: string) {
   );
 }
 
+function hasFinancialStatementSignal(text: string) {
+  const signals = [
+    /(?:net )?revenues?\s+(?:were|was)/i,
+    /gross profit/i,
+    /(?:income|loss|profit) from operations/i,
+    /net (?:income|loss|profit) attributable/i,
+  ];
+  return signals.filter((pattern) => pattern.test(text)).length >= 2;
+}
+
 export async function resolveSecExhibitDocumentUrl(params: {
   cik: string;
   accessionNumber: string;
@@ -215,8 +225,12 @@ export async function resolveSecExhibitDocumentUrl(params: {
       href: normalizeSecHref(indexUrl, match[1]),
       text: htmlToText(match[2]),
     }));
-    const links = [...rowLinks, ...looseLinks]
-      .filter((link) => /\.(htm|html)$/i.test(link.href));
+    const linksByHref = new Map<string, { href: string; text: string }>();
+    for (const link of [...rowLinks, ...looseLinks]) {
+      if (!/\.(htm|html)$/i.test(link.href)) continue;
+      const existing = linksByHref.get(link.href);
+      if (!existing || link.text.length > existing.text.length) linksByHref.set(link.href, link);
+    }
     const keywords = params.keywords?.map((keyword) => keyword.toLowerCase()) ?? [];
     const excludeKeywords = params.excludeKeywords?.map((keyword) => keyword.toLowerCase()) ?? [];
     const scoreLink = (link: { href: string; text: string }) => {
@@ -237,7 +251,10 @@ export async function resolveSecExhibitDocumentUrl(params: {
       if (excludeKeywords.some((keyword) => lower.includes(keyword))) score -= 60;
       return score;
     };
-    const candidates = [...links].sort((first, second) => scoreLink(second) - scoreLink(first));
+    const candidates = [...linksByHref.values()]
+      .filter((link) => scoreLink(link) > 0)
+      .sort((first, second) => scoreLink(second) - scoreLink(first))
+      .slice(0, 8);
 
     for (const candidate of candidates) {
       if (candidate.href === params.primaryDocumentUrl) continue;
@@ -249,15 +266,15 @@ export async function resolveSecExhibitDocumentUrl(params: {
       }
       const excluded = excludeKeywords.some((keyword) => text.includes(keyword));
       const matched = !keywords.length || keywords.some((keyword) => text.includes(keyword));
-      if (matched && (!excluded || hasStrongEarningsSignal(text))) {
+      if (matched && hasFinancialStatementSignal(text) && (!excluded || hasStrongEarningsSignal(text))) {
         return candidate.href;
       }
     }
   } catch {
-    return params.primaryDocumentUrl;
+    return null;
   }
 
-  return params.primaryDocumentUrl;
+  return null;
 }
 
 export async function discoverLatestSecEarningsFiling(
@@ -321,10 +338,11 @@ export async function discoverLatestSecEarningsFiling(
               excludeKeywords,
             })
           : candidate.documentUrl;
+      if (!resolvedDocumentUrl) continue;
       candidate.documentUrl = resolvedDocumentUrl;
       const documentText = htmlToText(await fetchSecText(candidate.documentUrl)).toLowerCase();
       const excluded = excludeKeywords.some((keyword) => documentText.includes(keyword));
-      if (!fallbackCandidate && !excluded) {
+      if (!fallbackCandidate && !excluded && upperForm !== "6-K") {
         fallbackCandidate = { ...candidate };
       }
       const matched = keywords.some((keyword) => documentText.includes(keyword));
