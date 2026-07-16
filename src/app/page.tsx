@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { MiniSparkline, SegmentStackChart, TrendChart } from "@/lib/charts";
+import { EarningsCallBrief } from "@/app/earnings-call-brief";
 import { type DisplayCurrency, formatDashboardMoneyValue } from "@/lib/financial-format";
 import {
   companies,
@@ -643,6 +644,12 @@ export default function Home() {
             ) : null}
           </div>
         ) : null}
+
+        <EarningsCallBrief
+          companyId={activeCompany.id}
+          companyName={activeCompany.name}
+          periodLabel={activeCompany.fiscalPeriod}
+        />
 
         <section className="hero-panel">
           <div className="hero-main">

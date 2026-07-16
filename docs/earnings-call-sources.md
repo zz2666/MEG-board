@@ -1,0 +1,67 @@
+# Earnings Call 来源验证记录
+
+验证日期：2026-07-16。
+
+| 来源 | 实测结果 | 项目决策 |
+| --- | --- | --- |
+| EarningsCall API / `earningscall-python` | 官方 SDK 活跃；demo 无 Key 可访问 Apple、Microsoft。实测 AAPL 2026Q2 level 2 返回 63 个 speaker turns、speaker 名称/职位映射和约 54KB 正文；MSFT events 覆盖到 2026Q3；NTES demo 返回 403。 | 已接入。默认 demo 覆盖 AAPL/MSFT，配置 `EARNINGSCALL_API_KEY` 后尝试更多公司。第三方全文默认只展示引用片段。 |
+| API Ninjas | 正确 endpoint 为 `/v1/earningstranscript`，使用 `X-Api-Key`；未带 Key 返回 `Missing API Key`，无效 Key 返回 `Invalid API Key`。当前环境无有效 Key，未验证实际响应字段和套餐覆盖。 | 已接为可选 Provider，兼容字符串或 speaker 数组响应；必须配置 `API_NINJAS_API_KEY`。正式上线前需用有效 Key 做 fixture 验证。 |
+| Reportify | 当前 API host 为 `api.reportify.cn`；`POST /v2/search/conference-calls` 存在但无 token 返回 401 `Invalid user authorization`。公开 OpenAPI/Swagger 为 404，官网帮助文档需要飞书登录。 | 暂不接入。需要有效 token 和私有文档确认 Authorization 格式、POST body、返回字段与再分发权限，不能猜测协议。 |
+| DefeatBeta API | Apache-2.0，仓库活跃，2026-07-14 仍有提交；数据来自 Hugging Face Parquet，文档样例含 TSLA 2026Q1。运行依赖 Python 3.11、DuckDB、Pandas 等；当前部署环境直连 Hugging Face 持续超时。 | 不放入在线请求链。后续可做独立离线同步任务，并固定数据集版本与来源许可。 |
+| `foolcalls` | 工程包含本地/S3、限速与结构化输出，但仓库无许可证，最后代码提交在 2022 年，底层直接抓取 fool.com。 | 不接入生产。代码许可证和内容再分发权都不明确。 |
+| `motley-fool-scraper` | BSD-2-Clause 只覆盖代码；README 明确为教学用途、只抓第一页，并明确 Motley Fool Terms 禁止 scraping。 | 禁止接入。 |
+| SeekingAlpha scraper 项目 | 多为低维护教学脚本，无稳定接口与内容授权，依赖目标站反爬策略。 | 禁止接入。 |
+| Alpha Vantage | demo 已验证能返回结构化 speaker/title/content；完整使用需要免费 API Key。 | 已接入为可选后备 Provider。 |
+
+## 官方发现与三层材料
+
+官方 IR 不再要求预先配置逐字稿 URL。每次刷新会从公司 IR 首页和公司适配器提供的季度结果页开始，有限深度遍历同站链接，并按当前期次和材料信号排序：
+
+1. HTML/PDF transcript：原文解析后标记 `materialType=transcript`、`official-verbatim`。
+2. prepared remarks、演示材料或投资者关系活动记录：作为官方电话会材料展示，标记 `materialType=prepared-remarks`、`official-non-verbatim`，UI 明确提示不是逐字稿。
+3. webcast/audio：下载回放；配置 `ASR_API_KEY` 后提交 `/audio/transcriptions`，保存机器文本并标记 `materialType=audio-asr`、`machine-generated-pending-review`。没有 ASR 凭证时会继续走后备 Provider，不会伪造逐字稿。
+
+已为 tracking list 全部公司配置默认期次或专属官网入口。京东、快手、哔哩哔哩、美团、美图、知乎、携程还保存了已核验的官方回放 URL；脚本即使没有 ASR 凭证，也会在失败结果中打印 `officialReplayUrls`，不再把“已找到官网回放但尚未转写”误报成“没有信息源”。所有发现结果都会保留 `discoveredFrom` 和（ASR 时）`mediaUrl`。
+
+## 当前来源顺序
+
+1. 已知官方 IR URL（兼容历史配置）。
+2. 官方 IR 自动发现（三层材料）。
+3. EarningsCall API。
+4. Reportify（需 `REPORTIFY_API_TOKEN`，协议字段可由环境变量覆盖）。
+5. API Ninjas。
+6. Alpha Vantage。
+7. 人工粘贴或上传文本、HTML、PDF。
+
+Provider 失败会继续尝试后备来源。API Key 仅通过服务端环境变量读取，不写入 URL 日志或客户端响应。
+
+## 2026-07-15 批量实测
+
+| 公司/适配器 | 期次 | 结果 |
+| --- | --- | --- |
+| Microsoft | 2026 Q3 | EarningsCall demo 逐字稿跑通并入快照；本轮官方页未发现可直接解析的 transcript。 |
+| Alphabet | 2026 Q1 | Q4 FinancialReport feed 定位 `Webcast & Transcript` 官方页，解析约 54K 字符并入快照。 |
+| Meta | 2026 Q1 | Q4 FinancialReport feed 定位官方 Earnings Call Transcript PDF，解析约 58K 字符并入快照。 |
+| 腾讯 | 2026 Q1 | 官方 IR 发现业绩演示 PDF，按 prepared remarks/官方非逐字稿入快照。 |
+| 中文在线 / CNINFO | 2026 Q1 | CNINFO 只有“召开 2025 年度业绩说明会”的会前公告，未发现会后活动记录；邀请/通知已明确排除，未入库。 |
+| 网易 | 2026 Q1 | 公司 IR/Q4 feed 在当前网络持续超时；EarningsCall demo 返回 403，缺少正式 `EARNINGSCALL_API_KEY` / `REPORTIFY_API_TOKEN`，暂未入库。 |
+| 百度 | 2026 Q1 | 公司 IR/Q4 feed 在当前网络持续超时；EarningsCall demo 返回 403，缺少正式 `EARNINGSCALL_API_KEY` / `REPORTIFY_API_TOKEN`，暂未入库。 |
+
+此前的 7 个验证目标中，4 个已读到材料并入快照；网易、百度的发现链路已配置，但在现有网络和凭证条件下无法取得正文；中文在线未发布可验证的会后材料。批量脚本会打印缺失的可选凭证，不会把财报新闻稿或说明会邀请冒充电话会材料。
+
+## 2026-07-16 新增 10 家逐个官网实测
+
+| 公司 | 期次 | 官网结果 | 当前处理 |
+| --- | --- | --- | --- |
+| 阿里巴巴 | 2026 Q4 | 官方 IR 当前返回 403；SEC 官方结果公告可访问，但未发现逐字稿/会后材料。 | 不把结果公告冒充电话会材料；保留官网种子重试。 |
+| 京东 | 2026 Q1 | 官方会议页、回放和 9 页 Financial and Operational Highlights 均已定位。 | CLI 状态 `official-media-only`；回放 URL 已固化，等待 ASR。 |
+| 快手 | 2026 Q1 | 官方 Events 页定位 `zuzns632` 财报会回放。 | CLI 状态 `official-media-only`；回放 URL 已固化，等待 ASR。 |
+| 哔哩哔哩 | 2026 Q1 | 官方 IR 发布 `bili-1q-2026-conference-call-transcript.pdf`。 | 14,845 字符官方逐字稿已写入 snapshot。 |
+| 美团 | 2026 Q1 | 官方投资者关系页定位 `gu9tts8z` 电话会录音。 | CLI 状态 `official-media-only`；回放 URL 已固化，等待 ASR。 |
+| 美图 | 2025 FY | 官方投资者页定位年度业绩发布会 MP4。 | CLI 状态 `official-media-only`；回放 URL 已固化，等待 ASR。 |
+| 知乎 | 2026 Q1 | 官方 Webcasts 页定位 `f7bed2yo` 回放。 | CLI 状态 `official-media-only`；回放 URL 已固化，等待 ASR。 |
+| 携程 | 2026 Q1 | 官方 Webcasts 页定位 `up9dq6oz` 回放。 | CLI 状态 `official-media-only`；回放 URL 已固化，等待 ASR。 |
+| 微博 | 2026 Q1 | 官方 IR 在当前网络持续超时，未取得正文或可核验回放。 | 保留三组官网种子；不降级伪造材料。 |
+| Aeromexico | 2026 Q2 | 官网 `/investors` 为通用航旅站；未发现电话会材料。SEC 官方 Q2 6-K 财报正文可访问。 | 电话会不入库；保留官网入口重试。 |
+
+这 10 家均已逐个执行官网发现。结论是：B 站已完整跑通并入库；京东等 6 家有官方回放，但当前 `.env` 未配置 `ASR_API_KEY`，不能生成机器逐字稿；阿里、微博和 Aeromexico 暂无可核验的会后电话会正文。

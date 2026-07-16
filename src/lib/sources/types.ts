@@ -23,6 +23,10 @@ export type CompanySourceConfig = {
   hkexCode?: string;
   cninfoOrgId?: string;
   logoUrl?: string;
+  /** Company-specific IR pages that expose the current earnings materials. */
+  officialEarningsCallSeeds?: string[];
+  /** Verified official replay URLs for the default earnings-call period. */
+  officialEarningsCallReplayUrls?: string[];
   sourceProvider: SourceProvider;
   parserProfile?: ParserProfile;
   filingForms?: string[];
@@ -40,6 +44,18 @@ export type CompanySourceConfig = {
       title: string;
     }
   >;
+  knownEarningsCalls?: Record<
+    string,
+    {
+      periodLabel: string;
+      heldAt?: string;
+      title: string;
+      sourceUrl: string;
+      materialType?: "transcript" | "prepared-remarks" | "audio-asr";
+    }
+  >;
+  /** Period to use when the earnings-call refresh script is run without arguments. */
+  earningsCallPeriod?: string;
 };
 
 export type DiscoveredEarningsSource = {

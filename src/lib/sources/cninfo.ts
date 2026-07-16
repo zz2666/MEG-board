@@ -15,6 +15,12 @@ type CninfoAnnouncementResponse = {
   announcements?: CninfoAnnouncement[] | null;
 };
 
+export type CninfoEarningsCallMaterial = {
+  heldAt: string;
+  title: string;
+  documentUrl: string;
+};
+
 const CNINFO_HEADERS = {
   Accept: "application/json,text/plain,*/*",
   Origin: "https://www.cninfo.com.cn",
@@ -120,4 +126,75 @@ export async function discoverLatestCninfoEarningsAnnouncement(
     title: `${config.name} ${result.announcementTitle ?? "财务报告"}`,
     documentUrl: `https://static.cninfo.com.cn/${result.adjunctUrl.replace(/^\//, "")}`,
   };
+}
+
+function callPeriodDateRange(periodLabel: string) {
+  const match = periodLabel.trim().toUpperCase().match(/^(20\d{2})\s*(Q[1-4]|FY)$/);
+  if (!match) throw new Error(`Unsupported earnings period: ${periodLabel}`);
+  const year = Number(match[1]);
+  const quarter = match[2];
+  if (quarter === "Q1") return `${year}-03-01~${year}-07-31`;
+  if (quarter === "Q2") return `${year}-06-01~${year}-10-31`;
+  if (quarter === "Q3") return `${year}-09-01~${year + 1}-01-31`;
+  return `${year}-12-01~${year + 1}-05-31`;
+}
+
+function isCninfoCallMaterial(title: string) {
+  return /(业绩说明会|业绩发布会|投资者关系活动记录表|投资者关系活动记录|机构调研|电话会议|投资者交流会|网上说明会)/.test(
+    title,
+  ) && !/(取消|延期|更正公告|提示性公告|邀请函|预告|关于召开|召开.*公告|通知)/.test(title);
+}
+
+export async function discoverCninfoEarningsCallMaterials(
+  config: CompanySourceConfig,
+  periodLabel: string,
+): Promise<CninfoEarningsCallMaterial[]> {
+  const code = config.ticker.replace(/\D/g, "").slice(0, 6);
+  if (!code) return [];
+  const orgId = config.cninfoOrgId ?? (await resolveCninfoOrgId(code));
+  if (!orgId) throw new Error(`CNINFO orgId lookup failed for ${code}`);
+
+  const queries = ["业绩说明会", "投资者关系活动记录", "机构调研"];
+  const responses = await Promise.allSettled(
+    queries.map(async (searchkey) => {
+      const body = new URLSearchParams({
+        pageNum: "1",
+        pageSize: "30",
+        column: "szse",
+        tabName: "fulltext",
+        plate: "sz",
+        stock: `${code},${orgId}`,
+        searchkey,
+        secid: "",
+        category: "",
+        trade: "",
+        seDate: callPeriodDateRange(periodLabel),
+        sortName: "time",
+        sortType: "desc",
+        isHLtitle: "true",
+      });
+      const response = await cninfoFetch("https://www.cninfo.com.cn/new/hisAnnouncement/query", {
+        method: "POST",
+        body,
+        headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+      });
+      return ((await response.json()) as CninfoAnnouncementResponse).announcements ?? [];
+    }),
+  );
+
+  const byUrl = new Map<string, CninfoEarningsCallMaterial>();
+  for (const response of responses) {
+    if (response.status !== "fulfilled") continue;
+    for (const item of response.value) {
+      const title = (item.announcementTitle ?? "").replace(/<[^>]+>/g, "").trim();
+      if (!item.adjunctUrl || !item.announcementTime || !isCninfoCallMaterial(title)) continue;
+      const documentUrl = `https://static.cninfo.com.cn/${item.adjunctUrl.replace(/^\//, "")}`;
+      byUrl.set(documentUrl, {
+        heldAt: shanghaiDateTime(item.announcementTime),
+        title: `${config.name} ${title}`,
+        documentUrl,
+      });
+    }
+  }
+  return [...byUrl.values()].sort((first, second) => second.heldAt.localeCompare(first.heldAt));
 }

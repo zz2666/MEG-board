@@ -231,6 +231,29 @@ LLM 相关代码：
 - AI Report Writer。
 - AI Tracker。
 - 复制 Quick Notes 文案。
+- 公司首屏 Earnings Call Brief。
+- 电话会管理层表态、业绩指引、重点 Q&A 和逐字稿引用。
+- 官方 URL、Alpha Vantage 和人工文本/PDF 导入。
+
+### Earnings Calls
+
+电话会模块只展示已经结束并取得逐字稿的会议。读取顺序为 PostgreSQL、`data/earnings-calls-snapshot.json`，没有记录时展示可操作空状态。
+完整来源实测记录见 [`docs/earnings-call-sources.md`](docs/earnings-call-sources.md)。
+
+- 官方 transcript URL 优先，支持 HTML、纯文本和 PDF。
+- 官方 IR 会自动遍历结果页，识别 transcript、prepared remarks/会议纪要和 webcast/audio，并在来源元数据中区分三层材料。
+- AI 电话会解析采用固定中文国际惯例结构：核心结论、管理层表态、关键 KPI、战略主题与语气、业绩指引、风险与逆风、资本配置、重点 Q&A 和后续观察；每项都保留逐字稿 turn 引用。
+- 对已入库逐字稿批量生成/刷新标准化 AI 解析：`npm run analyze:calls -- --all --force`；单家公司使用 `--company apple`。
+- 只刷新全局中文核心结论并重算 speaker/Q&A 结构：`npm run analyze:calls -- --all --headlines --force`。
+- tracking list 中的公司都配置了默认期次或官网专属发现入口；批量运行 `npm run refresh:calls -- --all --discover-only`，加 `--no-llm` 可用抽取式摘要入库。官方回放但没有 ASR 凭证时，脚本返回 `official-media-only` 并输出 `officialReplayUrls`，不会把回放误报成逐字稿。
+- webcast/audio 只有在配置 `ASR_API_KEY` 后才会下载并调用语音识别，结果标记为“ASR 生成、待校验”。
+- 配置 `ALPHA_VANTAGE_API_KEY` 后，会尝试免费 `EARNINGS_CALL_TRANSCRIPT` 接口。
+- Apple 和 Microsoft 默认使用 EarningsCall 官方 SDK 对应的 demo API；配置 `EARNINGSCALL_API_KEY` 后可扩展到更多公司。
+- 配置 `REPORTIFY_API_TOKEN` 后，会在 EarningsCall API 之后尝试 Reportify；可用 `REPORTIFY_SEARCH_BODY_JSON` 覆盖私有接口请求体。
+- 配置 `API_NINJAS_API_KEY` 后，会尝试 API Ninjas `earningstranscript` 接口。
+- 本地开发允许粘贴逐字稿或上传 `.txt`、`.md`、`.html`、`.pdf`。
+- 配置 OpenAI-compatible API 时生成带逐字稿引用的中文摘要；未配置时保存抽取式草稿并标记待校验。
+- 第三方 API 全文默认不对外返回，只展示摘要引用片段；明确取得展示权限后可打开全文开关。
 
 ### 数据读取
 
@@ -376,7 +399,6 @@ AkShare bootstrap 已经覆盖当前 tracking list 的 17 家公司，能拉到�
 - 多报告期切换。
 - 下载/导出 Markdown、PDF 或 CSV。
 - 用户权限和登录。
-- Earning call transcript 接入。
 - 估值和一致预期对比。
 
 ## 环境变量
@@ -390,6 +412,22 @@ OPENAI_BASE_URL="https://oneapi-comate.baidu-int.com/v1"
 OPENAI_MODEL="gpt-5.5-coding-plan"
 OPENAI_DISABLE_RESPONSE_STORAGE="true"
 OPENAI_REASONING_EFFORT="xhigh"
+EARNINGS_CALLS_ENABLED="true"
+ENABLE_MANUAL_CALL_IMPORT="true"
+ALPHA_VANTAGE_API_KEY=""
+EARNINGSCALL_API_KEY=""
+API_NINJAS_API_KEY=""
+REPORTIFY_API_TOKEN=""
+REPORTIFY_API_URL="https://api.reportify.cn/v2/search/conference-calls"
+REPORTIFY_AUTH_SCHEME="Bearer"
+REPORTIFY_SEARCH_BODY_JSON=""
+ASR_API_KEY=""
+ASR_BASE_URL="https://api.openai.com/v1"
+ASR_MODEL="gpt-4o-mini-transcribe"
+OFFICIAL_IR_FETCH_TIMEOUT_MS="12000"
+OFFICIAL_IR_MAX_PAGES="8"
+OFFICIAL_IR_TOTAL_TIMEOUT_MS="60000"
+ALLOW_THIRD_PARTY_TRANSCRIPT_DISPLAY="false"
 REDIS_URL="redis://localhost:6379"
 ```
 
@@ -399,6 +437,16 @@ REDIS_URL="redis://localhost:6379"
 - `OPENAI_API_KEY`：生成 Quick Notes 必需。
 - `OPENAI_BASE_URL`：OpenAI-compatible API 地址。
 - `OPENAI_MODEL`：生成财报摘要使用的模型。
+- `EARNINGS_CALLS_ENABLED`：设为 `false` 时关闭电话会刷新写入接口。
+- `ENABLE_MANUAL_CALL_IMPORT`：生产环境中显式开启人工补录接口；开发环境默认可用。
+- `ALPHA_VANTAGE_API_KEY`：可选的免费电话会 transcript API Key。
+- `EARNINGSCALL_API_KEY`：可选；未配置时 demo 仅覆盖 Apple 和 Microsoft。
+- `API_NINJAS_API_KEY`：可选的 API Ninjas transcript Key。
+- `REPORTIFY_API_TOKEN`：可选的 Reportify token；当前接口需要有效授权，未配置时不会请求。
+- `REPORTIFY_SEARCH_BODY_JSON`：可选，覆盖 Reportify 搜索请求体，以适配账户对应的私有协议。
+- `ASR_API_KEY`：可选的音频转写凭证；未配置时官方 webcast 只会被识别为候选，不会生成伪造文本。
+- `ASR_BASE_URL` / `ASR_MODEL`：语音识别 API 地址和模型。
+- `ALLOW_THIRD_PARTY_TRANSCRIPT_DISPLAY`：是否返回第三方 API 全文，默认只返回引用片段。
 - `REDIS_URL`：预留给后续任务队列，当前未实际使用。
 
 ## 本地数据库

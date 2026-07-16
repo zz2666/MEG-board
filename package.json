@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --import tsx --test src/lib/earnings-calls/*.test.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx -r tsconfig-paths/register scripts/seed-companies.ts",
@@ -18,7 +19,9 @@
     "snapshot:akshare": "npm run import:akshare -- --all --snapshot",
     "snapshot:earnings": "npm run import:earnings -- --implemented --snapshot",
     "refresh:earnings": "tsx -r tsconfig-paths/register scripts/refresh-earnings.ts",
-    "refresh:check": "npm run refresh:earnings -- --all --no-persist --no-snapshot --check-latest"
+    "refresh:check": "npm run refresh:earnings -- --all --no-persist --no-snapshot --check-latest",
+    "refresh:calls": "tsx -r tsconfig-paths/register scripts/refresh-earnings-calls.ts",
+    "analyze:calls": "tsx -r tsconfig-paths/register scripts/analyze-earnings-calls.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",

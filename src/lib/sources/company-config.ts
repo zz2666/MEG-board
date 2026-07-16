@@ -9,6 +9,11 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "US",
     industry: "航空客运、货运与忠诚度业务",
     irUrl: "https://www.aeromexico.com/",
+    earningsCallPeriod: "2026 Q2",
+    officialEarningsCallSeeds: [
+      "https://www.aeromexico.com/investors",
+      "https://www.aeromexico.com/inversionistas",
+    ],
     secCik: "0001561861",
     sourceProvider: "sec",
     parserProfile: "aeromexico-20f-2025",
@@ -49,6 +54,11 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "电商、云、本地生活与数字媒体",
     irUrl: "https://www.alibabagroup.com/en-US/ir",
+    earningsCallPeriod: "2026 Q4",
+    officialEarningsCallSeeds: [
+      "https://www.alibabagroup.com/en-US/ir",
+      "https://www.alibabagroup.com/en-US/ir-financial-reports-financial-results",
+    ],
     secCik: "0001577552",
     hkexCode: "9988",
     sourceProvider: "sec",
@@ -75,6 +85,13 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "零售、电商、物流与平台服务",
     irUrl: "https://ir.jd.com/",
+    earningsCallPeriod: "2026 Q1",
+    officialEarningsCallSeeds: [
+      "https://ir.jd.com/presentations",
+      "https://ir.jd.com/quarterly-results",
+      "https://ir.jd.com/events/event-details/q1-2025-jdcom-inc-earnings-conference-call-0",
+    ],
+    officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/6d6okksj/"],
     secCik: "0001549802",
     hkexCode: "9618",
     sourceProvider: "sec",
@@ -93,6 +110,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     sourceProvider: "cninfo",
     parserProfile: "pdf-text-standard",
     cninfoOrgId: "9900023871",
+    earningsCallPeriod: "2026 Q1",
     filingKeywords: ["季度报告", "年度报告", "营业收入", "归属于上市公司股东的净利润"],
     knownReports: {
       "2026Q1": {
@@ -113,6 +131,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "短视频、直播、广告与电商",
     irUrl: "https://ir.kuaishou.com/",
+    earningsCallPeriod: "2026 Q1",
+    officialEarningsCallSeeds: [
+      "https://ir.kuaishou.com/news-events/events-presentations",
+      "https://ir.kuaishou.com/events/event-details/kuaishou-technology-first-quarter-2026-financial-results-conference-call",
+    ],
+    officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/zuzns632"],
     hkexCode: "1024",
     sourceProvider: "hkex-ir",
     parserProfile: "pdf-text-standard",
@@ -144,6 +168,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "sec-companyfacts-us-tech",
     filingForms: ["10-Q"],
     filingKeywords: ["10-Q", "quarterly report"],
+    earningsCallPeriod: "2026 Q1",
   },
   {
     id: "bilibili",
@@ -153,6 +178,21 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "在线视频、社区、游戏与广告",
     irUrl: "https://ir.bilibili.com/",
+    earningsCallPeriod: "2026 Q1",
+    officialEarningsCallSeeds: [
+      "https://ir.bilibili.com/en/financial-information/quarterly-results/2026/",
+      "https://ir.bilibili.com/en/news-and-events/webcast-presentation/q1-2026-bilibili-inc-earnings-conference-call/",
+    ],
+    officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/zprk2zfn"],
+    knownEarningsCalls: {
+      "2026Q1": {
+        periodLabel: "2026 Q1",
+        heldAt: "2026-05-19T20:00:00+08:00",
+        title: "Bilibili 2026 Q1 Earnings Conference Call Transcript",
+        sourceUrl: "https://ir.bilibili.com/media/0nyehs2a/bili-1q-2026-conference-call-transcript.pdf",
+        materialType: "transcript",
+      },
+    },
     secCik: "0001723690",
     hkexCode: "9626",
     sourceProvider: "sec",
@@ -179,6 +219,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "本地生活、外卖、到店酒旅与新业务",
     irUrl: "https://about.meituan.com/en/investor-relations",
+    earningsCallPeriod: "2026 Q1",
+    officialEarningsCallSeeds: [
+      "https://www.meituan.com/investor-relations",
+      "https://about.meituan.com/en/investor-relations",
+    ],
+    officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/gu9tts8z"],
     hkexCode: "3690",
     sourceProvider: "hkex-ir",
     parserProfile: "pdf-text-standard",
@@ -202,6 +248,14 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "影像与设计 SaaS、AI 图像产品",
     irUrl: "https://corp.meitu.com/en/investor/",
+    earningsCallPeriod: "2025 FY",
+    officialEarningsCallSeeds: [
+      "https://www.meitu.com/zh/investor",
+      "https://www.meitu.com/zh/report",
+    ],
+    officialEarningsCallReplayUrls: [
+      "https://meitu-intranet-release.obs.cn-north-4.myhuaweicloud.com/corp-new/%E7%BE%8E%E5%9B%BE%E5%85%AC%E5%8F%B82025%E5%B9%B4%E5%BA%A6%E4%B8%9A%E7%BB%A9%E5%8F%91%E5%B8%83%E4%BC%9A.mp4",
+    ],
     hkexCode: "1357",
     sourceProvider: "hkex-ir",
     parserProfile: "pdf-text-standard",
@@ -225,6 +279,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "社区、内容、会员与营销服务",
     irUrl: "https://ir.zhihu.com/",
+    earningsCallPeriod: "2026 Q1",
+    officialEarningsCallSeeds: [
+      "https://ir.zhihu.com/en/news-events/",
+      "https://ir.zhihu.com/en/financials/quarterly-results/",
+    ],
+    officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/f7bed2yo/"],
     secCik: "0001835724",
     hkexCode: "2390",
     sourceProvider: "sec",
@@ -251,6 +311,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "在线旅游、住宿、交通票务与商旅",
     irUrl: "https://investors.trip.com/",
+    earningsCallPeriod: "2026 Q1",
+    officialEarningsCallSeeds: [
+      "https://investors.trip.com/news-events/webcasts-presentations/",
+      "https://investors.trip.com/financial-information/quarterly-results/",
+    ],
+    officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/up9dq6oz/"],
     secCik: "0001269238",
     hkexCode: "9961",
     sourceProvider: "sec",
@@ -270,6 +336,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     sourceProvider: "hkex-ir",
     parserProfile: "pdf-text-standard",
     filingKeywords: ["results announcement", "quarterly results"],
+    earningsCallPeriod: "2026 Q1",
     knownReports: {
       "2026Q1": {
         fiscalYear: 2026,
@@ -289,6 +356,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     market: "HK",
     industry: "社交媒体、广告与增值服务",
     irUrl: "https://ir.weibo.com/",
+    earningsCallPeriod: "2026 Q1",
+    officialEarningsCallSeeds: [
+      "https://ir.weibo.com/",
+      "https://ir.weibo.com/financial-information/quarterly-results",
+      "https://ir.weibo.com/news-events/webcasts-presentations",
+    ],
     secCik: "0001595761",
     hkexCode: "9898",
     sourceProvider: "sec",
@@ -309,6 +382,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "sec-companyfacts-us-tech",
     filingForms: ["10-Q"],
     filingKeywords: ["10-Q", "quarterly report"],
+    earningsCallPeriod: "2026 Q1",
   },
   {
     id: "apple",
@@ -337,6 +411,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "sec-companyfacts-us-tech",
     filingForms: ["10-Q"],
     filingKeywords: ["10-Q", "quarterly report"],
+    earningsCallPeriod: "2026 Q3",
   },
   {
     id: "netease",
@@ -351,6 +426,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     sourceProvider: "sec",
     parserProfile: "netease-q1-2026",
     filingKeywords: ["financial results", "unaudited financial results", "first quarter"],
+    earningsCallPeriod: "2026 Q1",
     knownReports: {
       "2026Q1": {
         fiscalYear: 2026,
@@ -376,6 +452,7 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     sourceProvider: "sec",
     parserProfile: "baidu-q1-2026",
     filingKeywords: ["financial results", "quarter", "unaudited"],
+    earningsCallPeriod: "2026 Q1",
     knownReports: {
       "2026Q1": {
         fiscalYear: 2026,
