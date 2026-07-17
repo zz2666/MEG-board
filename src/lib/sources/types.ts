@@ -18,6 +18,8 @@ export type CompanySourceConfig = {
   displayTicker: string;
   market: "HK" | "US" | "CN";
   industry: string;
+  /** Month in which the company's fiscal year ends (1-12). */
+  fiscalYearEndMonth?: number;
   irUrl?: string;
   secCik?: string;
   hkexCode?: string;

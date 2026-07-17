@@ -125,6 +125,14 @@ async function replaceQuickNote(tx: Prisma.TransactionClient, reportId: string, 
   });
 }
 
+function reportJobKey(config: CompanySourceConfig, report: Pick<ParsedEarningsReport, "periodLabel" | "contentHash">) {
+  return `parse-financials:${config.id}:${report.periodLabel}:${report.contentHash}`;
+}
+
+function discoveredSourceJobKey(config: CompanySourceConfig, contentHash: string) {
+  return `discover-source:${config.id}:${contentHash}`;
+}
+
 export async function persistParsedEarningsReport(
   prisma: PrismaClient,
   config: CompanySourceConfig,
@@ -220,8 +228,11 @@ export async function persistParsedEarningsReport(
       await replaceMetrics(tx, comparativeReport.id, sourceDoc.id, comparative);
     }
 
-    await tx.processingJob.create({
-      data: {
+    const dedupeKey = reportJobKey(config, parsed);
+    await tx.processingJob.upsert({
+      where: { dedupeKey },
+      create: {
+        dedupeKey,
         companyId: company.id,
         reportId: report.id,
         sourceDocId: sourceDoc.id,
@@ -233,6 +244,15 @@ export async function persistParsedEarningsReport(
           sourceUrl: parsed.sourceUrl,
         },
         startedAt: new Date(),
+        finishedAt: new Date(),
+      },
+      update: {
+        reportId: report.id,
+        sourceDocId: sourceDoc.id,
+        status: "SUCCEEDED",
+        attempts: { increment: 1 },
+        error: null,
+        payload: { parserProfile: config.parserProfile, sourceUrl: parsed.sourceUrl },
         finishedAt: new Date(),
       },
     });
@@ -272,8 +292,11 @@ export async function persistDiscoveredSourceOnly(params: {
       },
     });
 
-    await tx.processingJob.create({
-      data: {
+    const dedupeKey = discoveredSourceJobKey(params.config, params.contentHash);
+    await tx.processingJob.upsert({
+      where: { dedupeKey },
+      create: {
+        dedupeKey,
         companyId: company.id,
         sourceDocId: sourceDoc.id,
         type: "PARSE_FINANCIALS",
@@ -285,6 +308,19 @@ export async function persistDiscoveredSourceOnly(params: {
           parserProfile: params.config.parserProfile ?? null,
         },
         startedAt: new Date(),
+        finishedAt: new Date(),
+      },
+      update: {
+        companyId: company.id,
+        sourceDocId: sourceDoc.id,
+        status: "SKIPPED",
+        attempts: { increment: 1 },
+        error: null,
+        payload: {
+          reason: params.reason,
+          sourceUrl: params.url,
+          parserProfile: params.config.parserProfile ?? null,
+        },
         finishedAt: new Date(),
       },
     });

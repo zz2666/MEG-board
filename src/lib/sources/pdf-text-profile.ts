@@ -3,6 +3,7 @@ import type {
   ParsedEarningsReport,
   ParsedFinancialMetric,
 } from "./types";
+import { previousFiscalQuarter } from "@/lib/period";
 import {
   buildStandardComparatives,
   buildStandardQuickNote,
@@ -550,12 +551,7 @@ function buildGrossProfit(rawText: string, profile: PdfTextCompanyProfile, reven
 
 function previousQuarterPeriod(profile: PdfTextCompanyProfile) {
   return (
-    profile.previousQuarterPeriod ?? {
-      fiscalYear: profile.fiscalYear,
-      fiscalQuarter: "PQ",
-      periodLabel: `${profile.fiscalYear} previous quarter`,
-      reportDate: undefined,
-    }
+    profile.previousQuarterPeriod ?? { ...previousFiscalQuarter(profile.periodLabel), reportDate: undefined }
   );
 }
 

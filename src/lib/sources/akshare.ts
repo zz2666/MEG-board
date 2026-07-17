@@ -1,11 +1,26 @@
 import type { CompanySourceConfig, ParsedEarningsReport, ParsedFinancialMetric } from "./types";
 import { buildStandardQuickNote, round } from "./profile-utils";
 import { sha256 } from "./sec";
+import { fiscalPeriodFromParts } from "@/lib/period";
 
 type AkshareMetricPayload = Pick<
   ParsedFinancialMetric,
   "name" | "normalized" | "value" | "unit" | "yoy" | "qoq" | "sourceAnchor" | "confidence"
 >;
+
+export function normalizedAksharePeriod(config: CompanySourceConfig, report: AkshareReportPayload) {
+  const fiscalYearEndMonth = config.fiscalYearEndMonth ?? 12;
+  const reportDate = report.reportDate ? new Date(`${report.reportDate}T00:00:00Z`) : null;
+  if (!reportDate || Number.isNaN(reportDate.getTime())) {
+    return fiscalPeriodFromParts(report.fiscalYear, report.fiscalQuarter);
+  }
+  const month = reportDate.getUTCMonth() + 1;
+  const fiscalYear = month > fiscalYearEndMonth ? reportDate.getUTCFullYear() + 1 : reportDate.getUTCFullYear();
+  if (report.fiscalQuarter.toUpperCase() === "FY") return fiscalPeriodFromParts(fiscalYear, "FY");
+  const monthsAfterYearEnd = (month - fiscalYearEndMonth + 12) % 12;
+  const fiscalQuarter = monthsAfterYearEnd === 0 ? "Q4" : `Q${Math.ceil(monthsAfterYearEnd / 3)}`;
+  return fiscalPeriodFromParts(fiscalYear, fiscalQuarter);
+}
 
 export type AkshareReportPayload = {
   fiscalYear: number;
@@ -46,11 +61,9 @@ function requireMetric(report: AkshareReportPayload, normalized: string) {
   return item;
 }
 
-function comparativeReports(payload: AkshareCompanyPayload) {
+function comparativeReports(config: CompanySourceConfig, payload: AkshareCompanyPayload) {
   return payload.reports.slice(1).map((report) => ({
-    fiscalYear: report.fiscalYear,
-    fiscalQuarter: report.fiscalQuarter,
-    periodLabel: report.periodLabel,
+    ...normalizedAksharePeriod(config, report),
     reportDate: report.reportDate ?? undefined,
     releaseDate: report.releaseDate ?? undefined,
     metrics: report.metrics.map((metric) => ({ ...metric, confidence: metric.confidence ?? 0.68 })),
@@ -65,6 +78,7 @@ export function aksharePayloadToParsedReport(
   if (!latest) {
     throw new Error(`AkShare payload has no reports for ${config.id}`);
   }
+  const latestPeriod = normalizedAksharePeriod(config, latest);
 
   const revenue = requireMetric(latest, "revenue");
   const grossProfit = metricPayload(latest, "gross_profit");
@@ -76,9 +90,9 @@ export function aksharePayloadToParsedReport(
 
   const parsed: ParsedEarningsReport = {
     companyId: config.id,
-    fiscalYear: latest.fiscalYear,
-    fiscalQuarter: latest.fiscalQuarter,
-    periodLabel: latest.periodLabel,
+    fiscalYear: latestPeriod.fiscalYear,
+    fiscalQuarter: latestPeriod.fiscalQuarter,
+    periodLabel: latestPeriod.periodLabel,
     reportDate: latest.reportDate ?? undefined,
     releaseDate: latest.releaseDate ?? latest.reportDate ?? undefined,
     sourceTitle: payload.sourceTitle,
@@ -93,7 +107,7 @@ export function aksharePayloadToParsedReport(
     quickNote: buildStandardQuickNote({
       context: {
         companyName: config.name,
-        periodLabel: latest.periodLabel,
+        periodLabel: latestPeriod.periodLabel,
         currencyUnit: latest.currencyUnit,
         sourceTitle: payload.sourceTitle,
       },
@@ -141,7 +155,7 @@ export function aksharePayloadToParsedReport(
         ...(latest.marketReactionSource ? { marketReaction: latest.marketReactionSource } : {}),
       },
     }),
-    comparativeReports: comparativeReports(payload),
+    comparativeReports: comparativeReports(config, payload),
   };
 
   parsed.quickNote.marketReaction = latest.marketReaction ?? parsed.quickNote.marketReaction;

@@ -4,6 +4,7 @@ import type {
   ParsedEarningsReport,
   ParsedFinancialMetric,
 } from "./types";
+import { previousFiscalQuarter } from "@/lib/period";
 import {
   buildStandardComparatives,
   buildStandardQuickNote,
@@ -572,11 +573,7 @@ export function parseSec6kStandardReport(params: {
         periodLabel: `${profile.fiscalYear - 1} ${profile.fiscalQuarter}`,
         reportDate: profile.reportDate,
       },
-      previousQuarterPeriod: {
-        fiscalYear: profile.fiscalYear,
-        fiscalQuarter: "PQ",
-        periodLabel: `${profile.fiscalYear} previous quarter`,
-      },
+      previousQuarterPeriod: previousFiscalQuarter(profile.periodLabel),
       revenue,
       grossProfit: profile.skipGrossProfit
         ? {

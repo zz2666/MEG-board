@@ -74,11 +74,21 @@ export async function GET() {
 
   const snapshot = await readEarningsSnapshot();
   if (snapshot?.companies.length) {
+    const officialPublished = snapshot.companies.filter(
+      (company) => company.dataQuality === "SEC verified" || company.dataQuality === "Official verified",
+    );
     return NextResponse.json({
       fetchedAt: snapshot.generatedAt,
       provenance: {
         ...snapshot.provenance,
-        verifiedCompanies: snapshot.companies.map((company) => company.id),
+        verifiedCompanies: officialPublished.map((company) => company.id),
+        coverage: {
+          officialPublished: officialPublished.length,
+          thirdPartyFallback: snapshot.companies.filter(
+            (company) => company.dataQuality === "AkShare third-party",
+          ).length,
+          total: snapshot.companies.length,
+        },
       },
       companies: snapshot.companies,
     });

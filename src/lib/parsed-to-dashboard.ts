@@ -17,6 +17,7 @@ import type {
   ParsedFinancialMetric,
   ParsedQuickNote,
 } from "@/lib/sources/types";
+import { parseFiscalPeriod } from "@/lib/period";
 
 type ReportLike = {
   fiscalYear: number;
@@ -62,9 +63,14 @@ function metricValue(report: ReportLike, normalized: string) {
   return report.metrics.find((metric) => metric.normalized === normalized)?.value ?? null;
 }
 
-function buildDashboardMetric(metric: ParsedFinancialMetric, sourceUrl?: string): DashboardMetric | null {
+function buildDashboardMetric(
+  metric: ParsedFinancialMetric,
+  sourceUrl: string | undefined,
+  dataQuality: Company["dataQuality"],
+): DashboardMetric | null {
   const meta = metricMeta[metric.normalized];
   if (!meta) return null;
+  const thirdParty = dataQuality === "AkShare third-party";
 
   return {
     label: meta.label,
@@ -76,7 +82,7 @@ function buildDashboardMetric(metric: ParsedFinancialMetric, sourceUrl?: string)
     qoq: metric.qoq ?? 0,
     source: metric.sourceAnchor,
     sourceUrl,
-    rank: meta.rank,
+    rank: thirdParty ? (meta.rank === "衍生指标" ? "第三方衍生" : "第三方指标") : meta.rank,
   };
 }
 
@@ -147,6 +153,8 @@ export function parsedReportToDashboardCompany(
     sourceLabel?: string;
   } = {},
 ): Company {
+  const dataQuality = options.dataQuality ?? officialDataQuality(config);
+  const period = parseFiscalPeriod(parsed.periodLabel);
   const comparativeReports = parsed.comparativeReports ?? [];
   const reports: ReportLike[] = [
     ...comparativeReports,
@@ -160,7 +168,7 @@ export function parsedReportToDashboardCompany(
     },
   ].sort((first, second) => `${first.fiscalYear}${first.fiscalQuarter}`.localeCompare(`${second.fiscalYear}${second.fiscalQuarter}`));
   const metrics = parsed.metrics
-    .map((metric) => buildDashboardMetric(metric, parsed.sourceUrl))
+    .map((metric) => buildDashboardMetric(metric, parsed.sourceUrl, dataQuality))
     .filter((metric): metric is DashboardMetric => Boolean(metric));
   const currencyUnit =
     parsed.metrics.find((metric) => metric.normalized === "revenue" && isMonetaryUnit(metric.unit))?.unit ??
@@ -177,10 +185,28 @@ export function parsedReportToDashboardCompany(
     shareReaction: marketReaction(parsed.quickNote),
     status: "已发布",
     aiTag: "早期产品化",
-    dataQuality: options.dataQuality ?? officialDataQuality(config),
+    dataQuality,
     sourceUrl: parsed.sourceUrl,
     sourceLabel: options.sourceLabel ?? officialSourceLabel(config),
     verifiedAt: new Date().toISOString(),
+    coverage: {
+      periodKey: period.periodKey,
+      financials:
+        dataQuality === "SEC verified" || dataQuality === "Official verified"
+          ? "official-published"
+          : dataQuality === "AkShare third-party"
+            ? "third-party-fallback"
+            : "demo",
+      parser:
+        dataQuality === "SEC verified" || dataQuality === "Official verified"
+          ? "validated"
+          : config.parserProfile
+            ? "registered-unverified"
+            : "not-configured",
+      sourceProvider: config.sourceProvider,
+      parserProfile: config.parserProfile,
+      lastCheckedAt: new Date().toISOString(),
+    },
     quickNote: parsed.quickNote.headline,
     highlights: quickNoteArray(parsed.quickNote.highlights, [`${config.name} ${parsed.periodLabel} 财报已由官方来源解析。`]),
     risks: quickNoteArray(parsed.quickNote.weaknesses, ["后续需补充人工 review。"]),

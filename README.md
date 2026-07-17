@@ -268,6 +268,8 @@ LLM 相关代码：
 
 ### 官方 parser
 
+`parser:plan` 状态已拆分为 `validated`、`registered-unverified`、`not-configured`。注册了 profile 只代表代码路径存在；只有真实官方解析结果进入当前快照后，才标记为 `validated / official-published`。运行 `npm run coverage:report` 可生成 `data/coverage-report.json`。
+
 当前已实现 deterministic parser：
 
 - 网易 2026 Q1：SEC 6-K Exhibit 99.1。
@@ -301,7 +303,7 @@ CompanyFacts parser 当前覆盖公司级指标，不直接抽业务分部。Alp
 
 ### AkShare/EastMoney 第三方指标
 
-AkShare bootstrap 已经覆盖当前 tracking list 的 17 家公司，能拉到公司级核心财务指标：
+AkShare bootstrap 已经覆盖当前 tracking list 的 18 家公司，能拉到公司级核心财务指标：
 
 - 总营收。
 - 毛利润。
@@ -446,6 +448,7 @@ REDIS_URL="redis://localhost:6379"
 - `REPORTIFY_SEARCH_BODY_JSON`：可选，覆盖 Reportify 搜索请求体，以适配账户对应的私有协议。
 - `ASR_API_KEY`：可选的音频转写凭证；未配置时官方 webcast 只会被识别为候选，不会生成伪造文本。
 - `ASR_BASE_URL` / `ASR_MODEL`：语音识别 API 地址和模型。
+- `ASR_MAX_FILE_BYTES` / `ASR_TIMEOUT_MS` / `ASR_MAX_ATTEMPTS`：ASR 上传大小、单次超时和可重试次数；默认分别为 25MB、120 秒、3 次。
 - `ALLOW_THIRD_PARTY_TRANSCRIPT_DISPLAY`：是否返回第三方 API 全文，默认只返回引用片段。
 - `REDIS_URL`：预留给后续任务队列，当前未实际使用。
 

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { parseFiscalPeriod } from "../period";
 import type { TranscriptRole, TranscriptSection, TranscriptTurn } from "./types";
 
 type AlphaVantageTurn = {
@@ -223,13 +224,11 @@ export function contentHash(value: string) {
 }
 
 export function parsePeriodLabel(periodLabel: string) {
-  const normalized = periodLabel.trim().toUpperCase();
-  const match = normalized.match(/^(20\d{2})\s*(Q[1-4]|FY)$/);
-  if (!match) throw new Error(`Unsupported earnings period: ${periodLabel}`);
+  const period = parseFiscalPeriod(periodLabel);
   return {
-    fiscalYear: Number(match[1]),
-    fiscalQuarter: match[2],
-    periodLabel: `${match[1]} ${match[2]}`,
+    fiscalYear: period.fiscalYear,
+    fiscalQuarter: period.fiscalQuarter,
+    periodLabel: period.periodLabel,
   };
 }
 

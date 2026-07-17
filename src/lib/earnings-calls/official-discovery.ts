@@ -12,7 +12,9 @@ import type {
 
 const MAX_PAGE_BYTES = 5 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
-const MAX_AUDIO_BYTES = 30 * 1024 * 1024;
+const MAX_AUDIO_BYTES = Number(process.env.ASR_MAX_FILE_BYTES ?? 25 * 1024 * 1024);
+const ASR_TIMEOUT_MS = Number(process.env.ASR_TIMEOUT_MS ?? 120_000);
+const ASR_MAX_ATTEMPTS = Math.max(1, Number(process.env.ASR_MAX_ATTEMPTS ?? 3));
 const MAX_PAGES = Number(process.env.OFFICIAL_IR_MAX_PAGES ?? 8);
 const FETCH_TIMEOUT_MS = Number(process.env.OFFICIAL_IR_FETCH_TIMEOUT_MS ?? 12_000);
 const TOTAL_TIMEOUT_MS = Number(process.env.OFFICIAL_IR_TOTAL_TIMEOUT_MS ?? 60_000);
@@ -364,14 +366,33 @@ async function transcribeAudio(bytes: Buffer, fileName: string, contentType: str
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(bytes)], { type: contentType || "audio/mpeg" }), fileName);
   form.append("model", process.env.ASR_MODEL?.trim() || "gpt-4o-mini-transcribe");
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}` },
-    body: form,
-  });
-  if (!response.ok) throw new Error(`ASR endpoint returned HTTP ${response.status}`);
-  const payload = (await response.json()) as { text?: string };
-  return payload.text?.trim() || null;
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= ASR_MAX_ATTEMPTS; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ASR_TIMEOUT_MS);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}` },
+        body: form,
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+        throw new Error(`ASR endpoint returned HTTP ${response.status}${retryable ? " (retryable)" : ""}`);
+      }
+      const payload = (await response.json()) as { text?: string };
+      return payload.text?.trim() || null;
+    } catch (error) {
+      lastError = error;
+      const retryable = error instanceof Error && /retryable|abort|fetch/i.test(error.message);
+      if (!retryable || attempt === ASR_MAX_ATTEMPTS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** (attempt - 1)));
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("ASR transcription failed");
 }
 
 async function processAudioCandidate(

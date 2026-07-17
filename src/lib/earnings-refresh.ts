@@ -3,6 +3,7 @@ import { PDFParse } from "pdf-parse";
 import { parsedReportToDashboardCompany } from "@/lib/parsed-to-dashboard";
 import { prisma } from "@/lib/db";
 import { readEarningsSnapshot, writeEarningsSnapshot } from "@/lib/snapshot";
+import { mergeDashboardCompany } from "@/lib/snapshot-merge";
 import { getCompanyConfig } from "@/lib/sources/company-config";
 import { discoverLatestCninfoEarningsAnnouncement } from "@/lib/sources/cninfo";
 import { discoverLatestHkexEarningsAnnouncement } from "@/lib/sources/hkex";
@@ -73,8 +74,10 @@ function isImplementedParser(config: CompanySourceConfig) {
 
 async function mergeSnapshot(company: Company, sourceUrl: string) {
   const existing = await readEarningsSnapshot();
+  const current = existing?.companies.find((item) => item.id === company.id);
+  const mergedCompany = mergeDashboardCompany(current, company);
   const companies = existing?.companies.filter((item) => item.id !== company.id) ?? [];
-  companies.unshift(company);
+  companies.unshift(mergedCompany);
 
   await writeEarningsSnapshot({
     generatedAt: new Date().toISOString(),

@@ -61,6 +61,14 @@ export type Company = {
   sourceUrl?: string;
   sourceLabel?: string;
   verifiedAt?: string;
+  coverage?: {
+    periodKey: string;
+    financials: "official-published" | "third-party-fallback" | "demo";
+    parser: "validated" | "registered-unverified" | "not-configured";
+    sourceProvider?: string;
+    parserProfile?: string;
+    lastCheckedAt?: string;
+  };
   quickNote: string;
   highlights: string[];
   risks: string[];

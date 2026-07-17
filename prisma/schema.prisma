@@ -235,6 +235,7 @@ model SourceDocument {
 
 model ProcessingJob {
   id             String          @id @default(cuid())
+  dedupeKey      String?         @unique
   companyId      String?
   reportId       String?
   sourceDocId    String?

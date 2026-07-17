@@ -168,7 +168,11 @@ test("parses supported fiscal period labels", () => {
     fiscalQuarter: "Q2",
     periodLabel: "2026 Q2",
   });
-  assert.throws(() => parsePeriodLabel("Q2 2026"), /Unsupported earnings period/);
+  assert.deepEqual(parsePeriodLabel("Q2 2026"), {
+    fiscalYear: 2026,
+    fiscalQuarter: "Q2",
+    periodLabel: "2026 Q2",
+  });
 });
 
 test("prefers a US/ADR symbol for Alpha Vantage", () => {

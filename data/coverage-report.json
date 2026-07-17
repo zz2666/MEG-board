@@ -1,0 +1,212 @@
+{
+  "generatedAt": "2026-07-17T02:42:51.817Z",
+  "summary": {
+    "total": 18,
+    "officialPublished": 18,
+    "thirdPartyFallback": 0,
+    "parserValidated": 18,
+    "parserRegisteredUnverified": 0,
+    "earningsCallPublished": 6,
+    "earningsCallMediaOnly": 6
+  },
+  "companies": [
+    {
+      "id": "aeromexico",
+      "name": "Aeromexico",
+      "provider": "sec",
+      "family": "SEC 20-F / 6-K parser",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q2",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:3",
+      "earningsCall": "missing"
+    },
+    {
+      "id": "alibaba",
+      "name": "阿里巴巴",
+      "provider": "sec",
+      "family": "SEC 6-K Exhibit HTML",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q4",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:3",
+      "earningsCall": "missing"
+    },
+    {
+      "id": "jd",
+      "name": "京东",
+      "provider": "sec",
+      "family": "SEC 6-K Exhibit HTML",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:2",
+      "earningsCall": "official-media-only"
+    },
+    {
+      "id": "chineseall",
+      "name": "中文在线",
+      "provider": "cninfo",
+      "family": "Official PDF text parser",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:1",
+      "earningsCall": "missing"
+    },
+    {
+      "id": "kuaishou",
+      "name": "快手",
+      "provider": "hkex-ir",
+      "family": "Official PDF text parser",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:3",
+      "earningsCall": "official-media-only"
+    },
+    {
+      "id": "alphabet",
+      "name": "Alphabet",
+      "provider": "sec",
+      "family": "SEC CompanyFacts / 10-Q XBRL",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "no",
+      "earningsCall": "official-verbatim"
+    },
+    {
+      "id": "bilibili",
+      "name": "哔哩哔哩",
+      "provider": "sec",
+      "family": "SEC 6-K Exhibit HTML",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:3",
+      "earningsCall": "official-verbatim"
+    },
+    {
+      "id": "meituan",
+      "name": "美团",
+      "provider": "hkex-ir",
+      "family": "Official PDF text parser",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:6",
+      "earningsCall": "official-media-only"
+    },
+    {
+      "id": "meitu",
+      "name": "美图",
+      "provider": "hkex-ir",
+      "family": "Official PDF text parser",
+      "parserStatus": "validated",
+      "financialPeriod": "2025 FY",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:3",
+      "earningsCall": "official-media-only"
+    },
+    {
+      "id": "zhihu",
+      "name": "知乎",
+      "provider": "sec",
+      "family": "SEC 6-K Exhibit HTML",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:2",
+      "earningsCall": "official-media-only"
+    },
+    {
+      "id": "trip",
+      "name": "携程",
+      "provider": "sec",
+      "family": "SEC 6-K Exhibit HTML",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:4",
+      "earningsCall": "official-media-only"
+    },
+    {
+      "id": "tencent",
+      "name": "腾讯控股",
+      "provider": "hkex-ir",
+      "family": "Official PDF text parser",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:4",
+      "earningsCall": "official-non-verbatim"
+    },
+    {
+      "id": "weibo",
+      "name": "微博",
+      "provider": "sec",
+      "family": "SEC 6-K Exhibit HTML",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:2",
+      "earningsCall": "missing"
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "provider": "sec",
+      "family": "SEC CompanyFacts / 10-Q XBRL",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "no",
+      "earningsCall": "official-verbatim"
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "provider": "sec",
+      "family": "SEC CompanyFacts / 10-Q XBRL",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q2",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "no",
+      "earningsCall": "transcript"
+    },
+    {
+      "id": "microsoft",
+      "name": "微软",
+      "provider": "sec",
+      "family": "SEC CompanyFacts / 10-Q XBRL",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q3",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "no",
+      "earningsCall": "third-party"
+    },
+    {
+      "id": "netease",
+      "name": "网易",
+      "provider": "sec",
+      "family": "Deterministic company profile",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:4",
+      "earningsCall": "missing"
+    },
+    {
+      "id": "baidu",
+      "name": "百度",
+      "provider": "sec",
+      "family": "Deterministic company profile",
+      "parserStatus": "validated",
+      "financialPeriod": "2026 Q1",
+      "financialCoverage": "official-published",
+      "segmentCoverage": "yes:5",
+      "earningsCall": "missing"
+    }
+  ]
+}

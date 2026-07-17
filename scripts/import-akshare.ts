@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { Company } from "@/lib/mock-data";
 import { parsedReportToDashboardCompany } from "@/lib/parsed-to-dashboard";
+import { mergeDashboardCompany } from "@/lib/snapshot-merge";
 import { readEarningsSnapshot, writeEarningsSnapshot } from "@/lib/snapshot";
 import { aksharePayloadToParsedReport, type AkshareCompanyPayload } from "@/lib/sources/akshare";
 import { getCompanyConfig, trackedCompanyConfigs } from "@/lib/sources/company-config";
@@ -46,10 +47,6 @@ function akshareCurrency(config: CompanySourceConfig) {
 function latestKnownReleaseDate(config: CompanySourceConfig) {
   return Object.values(config.knownReports ?? {})
     .sort((first, second) => second.releaseDate.localeCompare(first.releaseDate))[0]?.releaseDate;
-}
-
-function hasComputedMarketReaction(value?: string) {
-  return Boolean(value && !["待接入", "未配置", "需接入"].some((keyword) => value.includes(keyword)));
 }
 
 function parsePythonJson(stdout: string) {
@@ -125,34 +122,10 @@ async function buildAkshareCompanies(configs: CompanySourceConfig[]) {
   return companies;
 }
 
-function mergeOfficialSnapshot(akshareCompanies: Company[], officialCompanies: Company[]) {
+function mergeSnapshots(incoming: Company[], existing: Company[]) {
   const merged = new Map<string, Company>();
-  for (const company of akshareCompanies) merged.set(company.id, company);
-  for (const company of officialCompanies) {
-    const akshareCompany = merged.get(company.id);
-    const computedReaction = hasComputedMarketReaction(akshareCompany?.shareReaction)
-      ? akshareCompany?.shareReaction
-      : undefined;
-    merged.set(company.id, {
-      ...company,
-      shareReaction: computedReaction ?? company.shareReaction,
-      risks: computedReaction
-        ? company.risks.map((item) =>
-            item.includes("市场反应") ? "行情反应已用 AkShare/EastMoney 历史日线初步校验，后续可切换授权行情源。" : item,
-          )
-        : company.risks,
-    });
-  }
-  return trackedCompanyConfigs.flatMap((config) => {
-    const company = merged.get(config.id);
-    return company ? [company] : [];
-  });
-}
-
-function mergeExistingSnapshot(akshareCompanies: Company[], existingCompanies: Company[]) {
-  const merged = new Map<string, Company>();
-  for (const company of existingCompanies) merged.set(company.id, company);
-  for (const company of akshareCompanies) merged.set(company.id, company);
+  for (const company of existing) merged.set(company.id, company);
+  for (const company of incoming) merged.set(company.id, mergeDashboardCompany(merged.get(company.id), company));
   return trackedCompanyConfigs.flatMap((config) => {
     const company = merged.get(config.id);
     return company ? [company] : [];
@@ -189,10 +162,8 @@ async function main() {
 
   if (args.snapshot) {
     const existing = await readEarningsSnapshot();
-    const officialCompanies = existing?.companies.filter((company) => company.dataQuality === "SEC verified") ?? [];
-    const companies = args.all
-      ? mergeOfficialSnapshot(akshareCompanies, officialCompanies)
-      : mergeOfficialSnapshot(mergeExistingSnapshot(akshareCompanies, existing?.companies ?? []), officialCompanies);
+    const existingCompanies = existing?.companies ?? [];
+    const companies = mergeSnapshots(akshareCompanies, existingCompanies);
     await writeEarningsSnapshot({
       generatedAt: new Date().toISOString(),
       provenance: {
@@ -203,7 +174,10 @@ async function main() {
       },
       companies,
     });
-    console.log(`wrote snapshot with ${companies.length} companies (${officialCompanies.length} official overrides)`);
+    const officialCount = companies.filter(
+      (company) => company.dataQuality === "SEC verified" || company.dataQuality === "Official verified",
+    ).length;
+    console.log(`wrote snapshot with ${companies.length} companies (${officialCount} official published)`);
   }
 }
 
