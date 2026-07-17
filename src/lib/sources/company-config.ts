@@ -60,6 +60,16 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://www.alibabagroup.com/en-US/ir",
       "https://www.alibabagroup.com/en-US/ir-financial-reports-financial-results",
     ],
+    knownEarningsCalls: {
+      "2026Q4": {
+        periodLabel: "2026 Q4",
+        heldAt: "2026-05-13T20:00:00+08:00",
+        title: "Alibaba Group March Quarter 2026 and Full Fiscal Year 2026 Earnings Call Transcript",
+        sourceUrl:
+          "https://data.alibabagroup.com/ecms-files/1508695866/9e0f30c9-651f-41f9-a269-90db4b7d0dd7/EN%20Mar%202026%20Q%20-%20Alibaba%20Earnings%20Call.pdf",
+        materialType: "transcript",
+      },
+    },
     secCik: "0001577552",
     hkexCode: "9988",
     sourceProvider: "sec",

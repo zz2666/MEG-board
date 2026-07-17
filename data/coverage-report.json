@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-07-17T02:42:51.817Z",
+  "generatedAt": "2026-07-17T04:43:43.400Z",
   "summary": {
     "total": 18,
     "officialPublished": 18,
     "thirdPartyFallback": 0,
     "parserValidated": 18,
     "parserRegisteredUnverified": 0,
-    "earningsCallPublished": 6,
+    "earningsCallPublished": 7,
     "earningsCallMediaOnly": 6
   },
   "companies": [
@@ -30,7 +30,7 @@
       "financialPeriod": "2026 Q4",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:3",
-      "earningsCall": "missing"
+      "earningsCall": "official-verbatim"
     },
     {
       "id": "jd",

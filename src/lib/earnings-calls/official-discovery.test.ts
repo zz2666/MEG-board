@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyOfficialMaterial, extractOfficialLinks } from "./official-discovery";
+import { alibabaQuarterlyCandidates, classifyOfficialMaterial, extractOfficialLinks } from "./official-discovery";
 
 test("classifies the three official earnings-call material layers", () => {
   assert.equal(classifyOfficialMaterial("Q1 2026 earnings call transcript.pdf", "application/pdf"), "transcript");
@@ -34,5 +34,23 @@ test("extracts official document and embedded media links", () => {
       ["https://media.example.com/q1-call.mp3", "webcast audio/video"],
       ["https://events.example.com/q1-webcast", "webcast audio/video"],
     ],
+  );
+});
+
+test("extracts Alibaba transcript and presentation from its IR manifest", () => {
+  const html = `<script>window.__ICE_PAGE_PROPS__={"QuarterlyData":[{"eventDateLocal":"May 13, 2026","documentTitle":"March Quarter 2026 and Full Fiscal Year 2026 Results","urls":{"transcriptUrl":"https://data.alibabagroup.com/q4-transcript.pdf","presentationUrl":"https://data.alibabagroup.com/q4-results.pdf","webcastUrl":"https://edge.media-server.com/mmc/p/example"}}]};</script>`;
+  assert.deepEqual(
+    alibabaQuarterlyCandidates(html, "2026 Q4", "https://www.alibabagroup.com/en-US/ir-financial-reports-financial-results").map(
+      (candidate) => candidate.kind,
+    ),
+    ["transcript", "prepared-remarks", "audio-asr"],
+  );
+});
+
+test("does not treat a generic March quarter as Alibaba fiscal Q4", () => {
+  const html = `<script>window.__ICE_PAGE_PROPS__={"QuarterlyData":[{"documentTitle":"March Quarter 2026 Results","urls":{"transcriptUrl":"https://data.alibabagroup.com/march-transcript.pdf"}}]};</script>`;
+  assert.deepEqual(
+    alibabaQuarterlyCandidates(html, "2026 Q4", "https://www.alibabagroup.com/en-US/ir-financial-reports-financial-results"),
+    [],
   );
 });

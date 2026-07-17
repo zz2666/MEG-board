@@ -46,6 +46,16 @@ type Q4FinancialPayload = {
   GetFinancialReportListResult?: Q4FinancialReport[];
 };
 
+type AlibabaQuarterlyResult = {
+  eventDateLocal?: string;
+  documentTitle?: string;
+  urls?: {
+    transcriptUrl?: string;
+    presentationUrl?: string;
+    webcastUrl?: string;
+  };
+};
+
 function decodeHtml(value: string) {
   return value
     .replace(/&amp;/gi, "&")
@@ -239,6 +249,57 @@ function titleFromHtml(html: string) {
 function quarterName(periodLabel: string) {
   const quarter = parsePeriodLabel(periodLabel).fiscalQuarter;
   return { Q1: "First", Q2: "Second", Q3: "Third", Q4: "Fourth", FY: "Full" }[quarter] ?? quarter;
+}
+
+/** Alibaba embeds its current quarterly file manifest in the server-rendered IR page. */
+export function alibabaQuarterlyCandidates(html: string, periodLabel: string, pageUrl: string) {
+  const propsMatch = html.match(/window\.__ICE_PAGE_PROPS__=(\{[\s\S]*?\});<\/script>/i);
+  if (!propsMatch) return [];
+  let payload: { QuarterlyData?: AlibabaQuarterlyResult[] };
+  try {
+    payload = JSON.parse(propsMatch[1]) as { QuarterlyData?: AlibabaQuarterlyResult[] };
+  } catch {
+    return [];
+  }
+  return (payload.QuarterlyData ?? []).flatMap((result): OfficialCandidate[] => {
+    const context = `${result.eventDateLocal ?? ""} ${result.documentTitle ?? ""}`;
+    const period = parsePeriodLabel(periodLabel);
+    const isMarchFiscalYearEnd =
+      period.fiscalQuarter === "Q4" &&
+      context.includes(String(period.fiscalYear)) &&
+      /march\s+quarter/i.test(context) &&
+      /(?:full\s+)?fiscal\s+year/i.test(context);
+    if (!periodMatches(context, periodLabel) && !isMarchFiscalYearEnd) return [];
+    return [
+      result.urls?.transcriptUrl
+        ? {
+            url: publicHttpsUrl(result.urls.transcriptUrl, pageUrl),
+            label: `${result.documentTitle ?? periodLabel} Earnings Call Transcript`,
+            kind: "transcript" as const,
+            score: 220,
+            discoveredFrom: pageUrl,
+          }
+        : null,
+      result.urls?.presentationUrl
+        ? {
+            url: publicHttpsUrl(result.urls.presentationUrl, pageUrl),
+            label: `${result.documentTitle ?? periodLabel} Earnings Presentation`,
+            kind: "prepared-remarks" as const,
+            score: 150,
+            discoveredFrom: pageUrl,
+          }
+        : null,
+      result.urls?.webcastUrl
+        ? {
+            url: publicHttpsUrl(result.urls.webcastUrl, pageUrl),
+            label: `${result.documentTitle ?? periodLabel} Earnings Webcast`,
+            kind: "audio-asr" as const,
+            score: 100,
+            discoveredFrom: pageUrl,
+          }
+        : null,
+    ].filter((item): item is OfficialCandidate => Boolean(item));
+  });
 }
 
 function q4ApiBase(config: CompanySourceConfig) {
@@ -530,6 +591,11 @@ export async function discoverOfficialEarningsCall(
     }
     const html = resource.bytes.toString("utf8");
     const pageText = readableHtmlText(html);
+    if (config.id === "alibaba") {
+      for (const candidate of alibabaQuarterlyCandidates(html, normalizedPeriod, resource.url)) {
+        candidates.set(candidate.url, candidate);
+      }
+    }
     const selfKind = classifyOfficialMaterial(resource.url);
     if (selfKind && /(?:transcript|prepared|remarks|webcast|audio|replay)/i.test(resource.url)) {
       candidates.set(resource.url, { url: resource.url, label: titleFromHtml(html) ?? resource.url, kind: selfKind, score: (selfKind === "transcript" ? 100 : selfKind === "prepared-remarks" ? 70 : 45) + periodSignal(`${resource.url} ${pageText}`, normalizedPeriod), discoveredFrom: rootUrl });
