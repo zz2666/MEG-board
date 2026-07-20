@@ -7,15 +7,19 @@ import {
   BadgeCheck,
   ChevronRight,
   Copy,
+  Download,
   ExternalLink,
   LineChart,
+  Settings2,
   Search,
   Sparkles,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { MiniSparkline, SegmentStackChart, TrendChart } from "@/lib/charts";
 import { EarningsCallBrief } from "@/app/earnings-call-brief";
 import { type DisplayCurrency, formatDashboardMoneyValue } from "@/lib/financial-format";
+import { dataGapReasonLabels } from "@/lib/data-availability";
 import {
   companies,
   getMetricDisplayName,
@@ -64,7 +68,7 @@ type RefreshState = {
   sourceUrl?: string;
   sourceTitle?: string;
   fallbackUsed?: boolean;
-  failureStage?: "discovery" | "download" | "parser";
+  failureStage?: "discovery" | "download" | "parser" | "persist";
   jobEvents?: Array<{
     step: string;
     label: string;
@@ -79,6 +83,7 @@ function refreshOutcomeLabel(state: RefreshState) {
   if (state.status === "needs-review") return "parser 失败待校验";
   if (state.status === "failed" && state.failureStage === "download") return "下载失败";
   if (state.status === "failed" && state.failureStage === "discovery") return "公告发现失败";
+  if (state.status === "failed" && state.failureStage === "persist") return "写入失败";
   if (state.status === "skipped") return "未发现官方公告";
   return state.error ? "刷新失败" : "检查完成";
 }
@@ -497,6 +502,11 @@ export default function Home() {
           </div>
         </div>
 
+        <nav className="sidebar-nav" aria-label="应用导航">
+          <Link href="/admin/data"><Settings2 size={15} /> 数据校验后台</Link>
+          <Link href={`/company/${activeCompany.id}`}><ExternalLink size={15} /> 公司详情</Link>
+        </nav>
+
         <label className="search-box">
           <Search size={18} />
           <input
@@ -599,6 +609,10 @@ export default function Home() {
               <BadgeCheck size={14} />
               {activeCompany.dataQuality}
             </span>
+            <div className="export-actions">
+              <a href={`/api/companies/${activeCompany.id}/exports/markdown`} title="导出 Markdown"><Download size={16} /> MD</a>
+              <a href={`/api/companies/${activeCompany.id}/exports/csv`} title="导出 CSV"><Download size={16} /> CSV</a>
+            </div>
             <button
               className="refresh-button"
               aria-label="刷新财报任务"
@@ -695,8 +709,25 @@ export default function Home() {
               <span>Revenue {formatSigned(revenueMetric.yoy)} YoY</span>
               <span>Margin {formatSigned(marginMetric.yoy, "pct")}</span>
             </div>
+            {activeCompany.marketReaction ? (
+              <div className="reaction-detail">
+                <span>{activeCompany.marketReaction.provider ?? "行情源待确认"}</span>
+                {activeCompany.marketReaction.baselineDate ? <span>基准 {activeCompany.marketReaction.baselineDate}</span> : null}
+                {activeCompany.marketReaction.reactionDate ? <span>反应日 {activeCompany.marketReaction.reactionDate}</span> : null}
+              </div>
+            ) : null}
           </div>
         </section>
+
+        {(activeCompany.dataGaps ?? []).length ? (
+          <section className="data-gap-strip">
+            <div><p className="eyebrow">Data availability</p><strong>{activeCompany.dataGaps?.length} 个字段缺口已分类</strong></div>
+            <div className="data-gap-pills">
+              {activeCompany.dataGaps?.slice(0, 5).map((gap) => <span key={gap.field}>{gap.label} · {dataGapReasonLabels[gap.reason]}</span>)}
+            </div>
+            <Link href="/admin/data">进入人工校验</Link>
+          </section>
+        ) : null}
 
         <section className="kpi-grid">
           {activeCompany.metrics.map((metric) => (

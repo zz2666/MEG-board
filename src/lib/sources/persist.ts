@@ -125,6 +125,72 @@ async function replaceQuickNote(tx: Prisma.TransactionClient, reportId: string, 
   });
 }
 
+async function syncMarketReaction(tx: Prisma.TransactionClient, reportId: string, parsed: ParsedEarningsReport) {
+  const reaction = parsed.marketReaction;
+  if (!reaction) return;
+  const data = {
+    baselineDate: toDate(reaction.baselineDate),
+    reactionDate: toDate(reaction.reactionDate),
+    baselineClose: toDecimal(reaction.baselineClose),
+    reactionOpen: toDecimal(reaction.reactionOpen),
+    reactionClose: toDecimal(reaction.reactionClose),
+    openChangePct: toDecimal(reaction.openChangePct),
+    closeChangePct: toDecimal(reaction.closeChangePct),
+    currency: reaction.currency,
+    provider: reaction.provider,
+    methodology: reaction.methodology,
+    status: reaction.status ?? "estimated",
+    sourceUrl: reaction.sourceUrl,
+  };
+  await tx.marketReaction.upsert({
+    where: { reportId },
+    create: { reportId, ...data },
+    update: data,
+  });
+}
+
+async function syncParsedDataIssues(
+  tx: Prisma.TransactionClient,
+  companyId: string,
+  reportId: string,
+  parsed: ParsedEarningsReport,
+) {
+  const managedFields = ["segments", "operatingMargin", "marketReaction"];
+  await tx.dataIssue.deleteMany({ where: { reportId, field: { in: managedFields }, status: "OPEN" } });
+  const issues: Prisma.DataIssueCreateManyInput[] = [];
+  if (!parsed.segments.length) {
+    issues.push({
+      companyId,
+      reportId,
+      field: "segments",
+      label: "业务分部",
+      reason: "PARSER_NOT_CONFIGURED",
+      details: "公司级指标已发布，但分部表尚未由 filing-table parser 结构化。",
+    });
+  }
+  if (!parsed.metrics.some((metric) => metric.normalized === "operating_margin")) {
+    issues.push({
+      companyId,
+      reportId,
+      field: "operatingMargin",
+      label: "营业利润率",
+      reason: "NOT_DISCLOSED",
+      details: "当前官方来源未取得可验证的营业利润率。",
+    });
+  }
+  if (!parsed.marketReaction || parsed.marketReaction.status === "unavailable") {
+    issues.push({
+      companyId,
+      reportId,
+      field: "marketReaction",
+      label: "行情反应",
+      reason: "MARKET_DATA_UNAVAILABLE",
+      details: "缺少可靠公告时点或财报后首个交易日行情。",
+    });
+  }
+  if (issues.length) await tx.dataIssue.createMany({ data: issues });
+}
+
 function reportJobKey(config: CompanySourceConfig, report: Pick<ParsedEarningsReport, "periodLabel" | "contentHash">) {
   return `parse-financials:${config.id}:${report.periodLabel}:${report.contentHash}`;
 }
@@ -196,6 +262,8 @@ export async function persistParsedEarningsReport(
     await replaceMetrics(tx, report.id, sourceDoc.id, parsed);
     await replaceSegments(tx, report.id, sourceDoc.id, parsed);
     await replaceQuickNote(tx, report.id, parsed);
+    await syncMarketReaction(tx, report.id, parsed);
+    await syncParsedDataIssues(tx, company.id, report.id, parsed);
 
     for (const comparative of parsed.comparativeReports ?? []) {
       const comparativeReport = await tx.earningsReport.upsert({
@@ -324,6 +392,27 @@ export async function persistDiscoveredSourceOnly(params: {
         finishedAt: new Date(),
       },
     });
+
+    const issueReason = params.reason.includes("not implemented") ? "PARSER_NOT_CONFIGURED" : "PARSER_FAILED";
+    const existingIssue = await tx.dataIssue.findFirst({
+      where: { companyId: company.id, reportId: null, field: "parser", status: "OPEN" },
+    });
+    if (existingIssue) {
+      await tx.dataIssue.update({
+        where: { id: existingIssue.id },
+        data: { reason: issueReason, details: params.reason },
+      });
+    } else {
+      await tx.dataIssue.create({
+        data: {
+          companyId: company.id,
+          field: "parser",
+          label: "财报 parser",
+          reason: issueReason,
+          details: params.reason,
+        },
+      });
+    }
 
     return { company, sourceDoc };
   });

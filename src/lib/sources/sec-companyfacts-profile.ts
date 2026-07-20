@@ -10,6 +10,7 @@ import {
   yoy,
   type TripleValue,
 } from "./profile-utils";
+import { parseSecFilingSegments } from "./sec-segment-parser";
 
 export type CompanyFactMetric = {
   taxonomy?: string;
@@ -373,6 +374,7 @@ export function parseSecCompanyFactsUsTechReport(params: {
   sourceUrl: string;
   sourceTitle: string;
   releaseDate: string;
+  html: string;
 }): ParsedEarningsReport {
   const currencyUnit: MonetaryUnit = "USD bn";
   const revenueBundle = latestBundleForConcepts(params.facts, usTechConcepts.revenue);
@@ -406,6 +408,12 @@ export function parseSecCompanyFactsUsTechReport(params: {
     netIncome,
     currencyUnit,
   });
+  const segments = parseSecFilingSegments({
+    companyId: params.companyId,
+    html: params.html,
+    revenue: revenue.current,
+    sourceUrl: params.sourceUrl,
+  });
   const rawText = JSON.stringify({
     entityName: params.facts.entityName,
     sourceUrl: params.sourceUrl,
@@ -419,6 +427,7 @@ export function parseSecCompanyFactsUsTechReport(params: {
       netIncome: netIncomeBundle.concept,
     },
     metrics,
+    segments,
   });
 
   return {
@@ -433,7 +442,7 @@ export function parseSecCompanyFactsUsTechReport(params: {
     contentHash: sha256(rawText),
     rawText,
     metrics,
-    segments: [],
+    segments,
     quickNote: buildStandardQuickNote({
       context: {
         companyName: params.companyName,
@@ -447,9 +456,11 @@ export function parseSecCompanyFactsUsTechReport(params: {
       grossMargin: round(grossMargin),
       operatingProfit,
       operatingMargin: round(operatingMargin),
-      segments: [],
+      segments,
       aiSummary:
-        "SEC CompanyFacts parser covers company-level 10-Q XBRL metrics; business segment revenue still needs a filing-table parser.",
+        segments.length
+          ? "SEC CompanyFacts 提供公司级 XBRL，10-Q 分部表由确定性 filing-table parser 抽取并标记为待抽样复核。"
+          : "SEC CompanyFacts parser covers company-level 10-Q XBRL metrics; business segment revenue still needs a filing-table parser.",
       sourceMap: {
         revenue: revenue.snippet,
         netIncome: netIncome.snippet,

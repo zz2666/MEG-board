@@ -60,10 +60,17 @@ export function mergeDashboardCompany(first: Company | undefined, second: Compan
     !hasComputedMarketReaction(preferred.shareReaction)
       ? fallback.shareReaction
       : preferred.shareReaction;
+  const structuredReaction =
+    sameFiscalReportingBoundary(preferred.fiscalPeriod, fallback.fiscalPeriod) &&
+    fallback.marketReaction?.status !== "unavailable" &&
+    preferred.marketReaction?.status === "unavailable"
+      ? fallback.marketReaction
+      : preferred.marketReaction;
 
   return {
     ...preferred,
     shareReaction: reaction,
+    marketReaction: structuredReaction,
     quarters: mergeQuarterHistory(fallback.quarters, preferred.quarters),
   };
 }

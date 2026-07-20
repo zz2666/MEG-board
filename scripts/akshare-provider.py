@@ -288,6 +288,19 @@ def build_market_reaction(args, report):
             f"AkShare/EastMoney daily bars; baselineClose={baseline['close']}; "
             f"reactionOpen={reaction['open']}; reactionClose={reaction['close']}"
         ),
+        "data": {
+            "baselineDate": baseline["date"].isoformat(),
+            "reactionDate": reaction["date"].isoformat(),
+            "baselineClose": baseline["close"],
+            "reactionOpen": reaction["open"],
+            "reactionClose": reaction["close"],
+            "openChangePct": round(open_change, 4),
+            "closeChangePct": round(close_change, 4),
+            "currency": args.currency,
+            "provider": "AkShare/EastMoney",
+            "methodology": "Previous/announcement-day close to next trading-day open and close.",
+            "status": "estimated",
+        },
     }
 
 
@@ -303,6 +316,7 @@ def attach_market_reaction(args, reports):
     if reaction:
         reports[0]["marketReaction"] = reaction["summary"]
         reports[0]["marketReactionSource"] = reaction["source"]
+        reports[0]["marketReactionData"] = reaction["data"]
     return reports
 
 

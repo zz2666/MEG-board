@@ -31,6 +31,19 @@ export type AkshareReportPayload = {
   marketReaction?: string | null;
   marketReactionSource?: string | null;
   marketReactionError?: string | null;
+  marketReactionData?: {
+    baselineDate?: string;
+    reactionDate?: string;
+    baselineClose?: number;
+    reactionOpen?: number;
+    reactionClose?: number;
+    openChangePct?: number;
+    closeChangePct?: number;
+    currency?: string;
+    provider?: string;
+    methodology?: string;
+    status?: "estimated" | "verified" | "unavailable";
+  } | null;
   currencyUnit: "RMB bn" | "USD bn" | "HKD bn";
   metrics: AkshareMetricPayload[];
 };
@@ -156,6 +169,16 @@ export function aksharePayloadToParsedReport(
       },
     }),
     comparativeReports: comparativeReports(config, payload),
+    marketReaction: latest.marketReactionData
+      ? { ...latest.marketReactionData, sourceUrl: payload.sourceUrl }
+      : latest.marketReactionError
+        ? {
+            status: "unavailable",
+            provider: "AkShare/EastMoney",
+            methodology: latest.marketReactionError,
+            sourceUrl: payload.sourceUrl,
+          }
+        : undefined,
   };
 
   parsed.quickNote.marketReaction = latest.marketReaction ?? parsed.quickNote.marketReaction;

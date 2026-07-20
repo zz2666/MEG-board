@@ -31,6 +31,14 @@ npm run dev
 http://localhost:3000
 ```
 
+新增运营入口：
+
+- `/admin/data`：字段级缺失原因、人工校验、任务监控与失败重跑。
+- `/company/[companyId]`：公司详情、季度入口和 Markdown/CSV 导出。
+- `/company/[companyId]/earnings/[period]`：单季度结构化指标、分部和来源详情。
+
+当未配置 PostgreSQL 时，校验后台会读取 snapshot 并以只读方式展示缺口；审核写入、持久化任务状态和失败重跑需要数据库。
+
 常用校验命令：
 
 ```bash

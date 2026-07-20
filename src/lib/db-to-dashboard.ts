@@ -1,4 +1,11 @@
-import type { BusinessSegment, Company as PrismaCompany, EarningsReport, FinancialMetric, QuickNote } from "@prisma/client";
+import type {
+  BusinessSegment,
+  Company as PrismaCompany,
+  EarningsReport,
+  FinancialMetric,
+  MarketReaction,
+  QuickNote,
+} from "@prisma/client";
 import {
   currencyFromUnit,
   formatMetricDisplay,
@@ -8,11 +15,13 @@ import {
 import type { AiDevelopment, Company, FinancialMetric as DashboardMetric, QuarterPoint, Segment } from "@/lib/mock-data";
 import { companies as fallbackCompanies } from "@/lib/mock-data";
 import { trackedCompanyConfigs } from "@/lib/sources/company-config";
+import { enrichCompanyDataAvailability } from "@/lib/data-availability";
 
 type ReportWithData = EarningsReport & {
   metrics: FinancialMetric[];
   segments: BusinessSegment[];
   quickNotes: QuickNote[];
+  marketReactionData: MarketReaction | null;
 };
 
 type CompanyWithReports = PrismaCompany & {
@@ -189,15 +198,31 @@ export function mapDbCompanyToDashboard(company: CompanyWithReports): Company | 
     );
   const segments = buildSegments(latest);
   const revenueMetric = metrics.find((metric) => metric.label === "总营收");
-  return {
+  return enrichCompanyDataAvailability({
     id: config?.id ?? company.id,
     name: company.name,
     ticker: config?.displayTicker ?? company.ticker,
-    market: company.market === "CN" ? "HK" : company.market,
+    market: company.market,
     industry: company.industry ?? "互联网",
     fiscalPeriod: latest.periodLabel,
     reportDate: formatDate(latest.releaseDate ?? latest.reportDate),
     shareReaction: latest.marketReaction ?? "行情反应待接入实时行情源",
+    marketReaction: latest.marketReactionData
+      ? {
+          status: (latest.marketReactionData.status as "verified" | "estimated" | "unavailable") ?? "estimated",
+          baselineDate: formatDate(latest.marketReactionData.baselineDate),
+          reactionDate: formatDate(latest.marketReactionData.reactionDate),
+          baselineClose: numberValue(latest.marketReactionData.baselineClose),
+          reactionOpen: numberValue(latest.marketReactionData.reactionOpen),
+          reactionClose: numberValue(latest.marketReactionData.reactionClose),
+          openChangePct: numberValue(latest.marketReactionData.openChangePct),
+          closeChangePct: numberValue(latest.marketReactionData.closeChangePct),
+          currency: latest.marketReactionData.currency ?? undefined,
+          provider: latest.marketReactionData.provider ?? undefined,
+          methodology: latest.marketReactionData.methodology ?? undefined,
+          sourceUrl: latest.marketReactionData.sourceUrl ?? latest.sourceUrl ?? undefined,
+        }
+      : undefined,
     status: latest.status === "PUBLISHED" ? "已发布" : latest.status === "FAILED" ? "待校验" : "抓取中",
     aiTag: "暂无明确披露",
     dataQuality: latest.sourceUrl?.includes("sec.gov") ? "SEC verified" : "Official verified",
@@ -215,7 +240,7 @@ export function mapDbCompanyToDashboard(company: CompanyWithReports): Company | 
     quarters: quarters.length ? quarters : fallbackCompanies[0].quarters,
     segments,
     aiDevelopments: mapAiDevelopments(company),
-  };
+  });
 }
 
 export function hasPublishedFinancials(company: CompanyWithReports) {

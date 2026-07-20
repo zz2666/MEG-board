@@ -36,6 +36,7 @@ enum SourceType {
 }
 
 enum JobType {
+  REFRESH_EARNINGS
   DISCOVER_REPORT
   FETCH_SOURCE
   PARSE_FINANCIALS
@@ -46,6 +47,30 @@ enum JobType {
   FETCH_EARNINGS_CALL
   PARSE_EARNINGS_CALL
   GENERATE_CALL_NOTE
+}
+
+enum DataGapReason {
+  SOURCE_NOT_FOUND
+  SOURCE_FETCH_FAILED
+  PARSER_NOT_CONFIGURED
+  PARSER_FAILED
+  NOT_DISCLOSED
+  NOT_APPLICABLE
+  LOW_CONFIDENCE
+  AWAITING_REVIEW
+  MARKET_DATA_UNAVAILABLE
+}
+
+enum DataGapStatus {
+  OPEN
+  RESOLVED
+  ACCEPTED_MISSING
+}
+
+enum ReviewDecision {
+  APPROVED
+  CORRECTED
+  REJECTED
 }
 
 enum EarningsCallStatus {
@@ -90,6 +115,7 @@ model Company {
   aiDevelopments AIDevelopment[]
   sourceDocs     SourceDocument[]
   earningsCalls  EarningsCall[]
+  dataIssues     DataIssue[]
 
   @@unique([ticker, market])
   @@index([market, isTracked])
@@ -116,6 +142,9 @@ model EarningsReport {
   sourceDocs      SourceDocument[]
   jobs            ProcessingJob[]
   earningsCall    EarningsCall?
+  marketReactionData MarketReaction?
+  dataIssues      DataIssue[]
+  reviewRecords   ReviewRecord[]
 
   @@unique([companyId, fiscalYear, fiscalQuarter])
   @@index([companyId, releaseDate])
@@ -233,6 +262,63 @@ model SourceDocument {
   @@index([contentHash])
 }
 
+model MarketReaction {
+  id              String         @id @default(cuid())
+  reportId        String         @unique
+  baselineDate    DateTime?
+  reactionDate    DateTime?
+  baselineClose   Decimal?       @db.Decimal(20, 6)
+  reactionOpen    Decimal?       @db.Decimal(20, 6)
+  reactionClose   Decimal?       @db.Decimal(20, 6)
+  openChangePct   Decimal?       @db.Decimal(10, 4)
+  closeChangePct  Decimal?       @db.Decimal(10, 4)
+  currency        String?
+  provider        String?
+  methodology     String?
+  status          String         @default("estimated")
+  sourceUrl       String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  report          EarningsReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model DataIssue {
+  id             String         @id @default(cuid())
+  companyId      String
+  reportId       String?
+  field          String
+  label          String
+  reason         DataGapReason
+  status         DataGapStatus   @default(OPEN)
+  details        String?
+  detectedAt     DateTime        @default(now())
+  resolvedAt     DateTime?
+  resolutionNote String?
+  company        Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  report         EarningsReport? @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reviewRecords  ReviewRecord[]
+
+  @@index([companyId, status])
+  @@index([reportId, status])
+  @@index([reason, status])
+}
+
+model ReviewRecord {
+  id          String         @id @default(cuid())
+  reportId    String
+  dataIssueId String?
+  reviewer    String
+  decision    ReviewDecision
+  note        String?
+  changes     Json?
+  createdAt   DateTime       @default(now())
+  report      EarningsReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  dataIssue   DataIssue?     @relation(fields: [dataIssueId], references: [id], onDelete: SetNull)
+
+  @@index([reportId, createdAt])
+  @@index([dataIssueId])
+}
+
 model ProcessingJob {
   id             String          @id @default(cuid())
   dedupeKey      String?         @unique
@@ -247,6 +333,11 @@ model ProcessingJob {
   error          String?
   startedAt      DateTime?
   finishedAt     DateTime?
+  maxAttempts    Int              @default(3)
+  nextRetryAt    DateTime?
+  lastHeartbeatAt DateTime?
+  updatedAt      DateTime         @updatedAt
+  retryOfId      String?
   createdAt      DateTime        @default(now())
   report         EarningsReport? @relation(fields: [reportId], references: [id], onDelete: Cascade)
   sourceDoc      SourceDocument? @relation(fields: [sourceDocId], references: [id], onDelete: SetNull)

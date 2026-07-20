@@ -14,11 +14,13 @@ import { discoverLatestSecEarningsFiling, fetchSecText, htmlToText, sha256 } fro
 import { hasSec6kCompanyProfile } from "@/lib/sources/sec-6k-standard-profile";
 import type { Company } from "@/lib/mock-data";
 import type { CompanySourceConfig } from "@/lib/sources/types";
+import { beginRefreshJob, finishRefreshJob } from "@/lib/job-monitor";
 
 type RefreshOptions = {
   persist?: boolean;
   snapshot?: boolean;
   checkLatest?: boolean;
+  monitorJobId?: string;
 };
 
 type RefreshStep =
@@ -30,6 +32,7 @@ type RefreshStep =
   | "updated"
   | "needs_parser"
   | "needs_review"
+  | "persist"
   | "failed";
 
 type RefreshJobEvent = {
@@ -305,6 +308,20 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
   const config = getCompanyConfig(companyId);
   if (!config) throw new Error(`Unknown company: ${companyId}`);
   const jobEvents: RefreshJobEvent[] = [jobEvent("checking", "检查官方披露源")];
+  const monitorJobId = options.persist
+    ? await beginRefreshJob(config, options.monitorJobId).catch((error) => {
+        console.warn("Unable to start refresh monitor job", error);
+        return null;
+      })
+    : null;
+  async function monitored<T extends { status: string; error?: string; failureStage?: string; jobEvents?: unknown }>(
+    result: T,
+  ) {
+    await finishRefreshJob(monitorJobId, result).catch((error) => {
+      console.warn("Unable to finish refresh monitor job", error);
+    });
+    return result;
+  }
 
   let source: ResolvedSource | null;
   try {
@@ -312,25 +329,25 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
   } catch (error) {
     const reason = reasonFromError(error);
     jobEvents.push(jobEvent("failed", "检查官方披露源失败"));
-    return {
+    return monitored({
       status: "failed" as const,
       companyId: config.id,
       failureStage: "discovery" as const,
       error: reason,
       jobEvents,
       message: `${config.name}: 检查官方披露源失败。原因：${reason}`,
-    };
+    });
   }
 
   if (!source) {
     jobEvents.push(jobEvent("failed", "未发现可抓取的官方财报源"));
-    return {
+    return monitored({
       status: "skipped" as const,
       companyId: config.id,
       failureStage: "discovery" as const,
       jobEvents,
       message: `${config.name}: 未发现可抓取的官方财报源。`,
-    };
+    });
   }
   let fallbackUsed = Boolean(source.fallbackUsed);
   if (source.fallbackReason) {
@@ -366,7 +383,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
       } catch (fallbackError) {
         const reason = `${primaryReason}; 已知公告回退也失败：${reasonFromError(fallbackError)}`;
         jobEvents.push(jobEvent("failed", "官方源文件下载失败"));
-        return {
+        return monitored({
           status: "failed" as const,
           companyId: config.id,
           sourceUrl: source.sourceUrl,
@@ -377,11 +394,11 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
           error: reason,
           jobEvents,
           message: `${config.name}: 官方源文件下载失败。原因：${reason}`,
-        };
+        });
       }
     } else {
       jobEvents.push(jobEvent("failed", "官方源文件下载失败"));
-      return {
+      return monitored({
         status: "failed" as const,
         companyId: config.id,
         sourceUrl: source.sourceUrl,
@@ -392,7 +409,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
         error: primaryReason,
         jobEvents,
         message: `${config.name}: 官方源文件下载失败。原因：${primaryReason}`,
-      };
+      });
     }
   }
   jobEvents.push(jobEvent("parsing", "调用确定性 parser"));
@@ -412,7 +429,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
     }
     jobEvents.push(jobEvent("needs_parser", "源文件已抓取，等待补 parser"));
 
-    return {
+    return monitored({
       status: "source-only" as const,
       companyId: config.id,
       sourceUrl: source.sourceUrl,
@@ -426,7 +443,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
         discovered: source.discovered,
         reason,
       }),
-    };
+    });
   }
 
   let parsed;
@@ -470,7 +487,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
           });
         }
         jobEvents.push(jobEvent("needs_review", "源文件已抓取，parser 失败，等待人工校验"));
-        return {
+        return monitored({
           status: "needs-review" as const,
           companyId: config.id,
           sourceUrl: source.sourceUrl,
@@ -482,7 +499,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
           error: reason,
           jobEvents,
           message: sourceOnlyMessage({ companyName: config.name, discovered: source.discovered, reason }),
-        };
+        });
       }
     } else {
       const reason = primaryReason;
@@ -498,7 +515,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
         });
       }
       jobEvents.push(jobEvent("needs_review", "源文件已抓取，parser 失败，等待人工校验"));
-      return {
+      return monitored({
         status: "needs-review" as const,
         companyId: config.id,
         sourceUrl: source.sourceUrl,
@@ -510,7 +527,7 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
         error: reason,
         jobEvents,
         message: sourceOnlyMessage({ companyName: config.name, discovered: source.discovered, reason }),
-      };
+      });
     }
   }
 
@@ -519,16 +536,32 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
   }
   const company = parsedReportToDashboardCompany(config, parsed);
 
-  if (options.persist && shouldUseDatabase()) {
-    await persistParsedEarningsReport(prisma, config, parsed);
-  }
+  try {
+    if (options.persist && shouldUseDatabase()) {
+      await persistParsedEarningsReport(prisma, config, parsed);
+    }
 
-  if (options.snapshot ?? !shouldUseDatabase()) {
-    await mergeSnapshot(company, parsed.sourceUrl);
+    if (options.snapshot ?? !shouldUseDatabase()) {
+      await mergeSnapshot(company, parsed.sourceUrl);
+    }
+  } catch (error) {
+    const reason = reasonFromError(error);
+    jobEvents.push(jobEvent("failed", "结构化数据写入失败"));
+    return monitored({
+      status: "failed" as const,
+      companyId: config.id,
+      sourceUrl: parsed.sourceUrl,
+      sourceTitle: parsed.sourceTitle,
+      releaseDate: parsed.releaseDate,
+      failureStage: "persist" as const,
+      error: reason,
+      jobEvents,
+      message: `${config.name}: 解析成功但写入失败。原因：${reason}`,
+    });
   }
   jobEvents.push(jobEvent("updated", "解析成功并更新数据源"));
 
-  return {
+  return monitored({
     status: "published" as const,
     companyId: config.id,
     sourceUrl: parsed.sourceUrl,
@@ -540,5 +573,5 @@ export async function refreshCompanyEarnings(companyId: string, options: Refresh
       ? `${config.name} ${parsed.periodLabel}: 已回退可靠官方公告并更新。`
       : `${config.name} ${parsed.periodLabel}: 已解析并更新。`,
     company,
-  };
+  });
 }

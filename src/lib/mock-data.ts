@@ -1,4 +1,38 @@
-export type Market = "HK" | "US";
+export type Market = "HK" | "US" | "CN";
+
+export type DataGapReason =
+  | "SOURCE_NOT_FOUND"
+  | "SOURCE_FETCH_FAILED"
+  | "PARSER_NOT_CONFIGURED"
+  | "PARSER_FAILED"
+  | "NOT_DISCLOSED"
+  | "NOT_APPLICABLE"
+  | "LOW_CONFIDENCE"
+  | "AWAITING_REVIEW"
+  | "MARKET_DATA_UNAVAILABLE";
+
+export type DataGap = {
+  field: string;
+  label: string;
+  reason: DataGapReason;
+  status: "open" | "resolved" | "accepted-missing";
+  details?: string;
+};
+
+export type MarketReaction = {
+  baselineDate?: string;
+  reactionDate?: string;
+  baselineClose?: number;
+  reactionOpen?: number;
+  reactionClose?: number;
+  openChangePct?: number;
+  closeChangePct?: number;
+  currency?: string;
+  provider?: string;
+  methodology?: string;
+  status: "verified" | "estimated" | "unavailable";
+  sourceUrl?: string;
+};
 
 export type FinancialMetric = {
   label: string;
@@ -76,6 +110,8 @@ export type Company = {
   quarters: QuarterPoint[];
   segments: Segment[];
   aiDevelopments: AiDevelopment[];
+  dataGaps?: DataGap[];
+  marketReaction?: MarketReaction;
 };
 
 export const companies: Company[] = [

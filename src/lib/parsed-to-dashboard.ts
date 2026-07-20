@@ -18,6 +18,7 @@ import type {
   ParsedQuickNote,
 } from "@/lib/sources/types";
 import { parseFiscalPeriod } from "@/lib/period";
+import { enrichCompanyDataAvailability } from "@/lib/data-availability";
 
 type ReportLike = {
   fiscalYear: number;
@@ -174,15 +175,18 @@ export function parsedReportToDashboardCompany(
     parsed.metrics.find((metric) => metric.normalized === "revenue" && isMonetaryUnit(metric.unit))?.unit ??
     "RMB bn";
 
-  return {
+  return enrichCompanyDataAvailability({
     id: config.id,
     name: config.name,
     ticker: config.displayTicker,
-    market: config.market === "CN" ? "HK" : config.market,
+    market: config.market,
     industry: config.industry,
     fiscalPeriod: parsed.periodLabel,
     reportDate: formatDate(parsed.releaseDate ?? parsed.reportDate),
     shareReaction: marketReaction(parsed.quickNote),
+    marketReaction: parsed.marketReaction
+      ? { ...parsed.marketReaction, status: parsed.marketReaction.status ?? "estimated" }
+      : undefined,
     status: "已发布",
     aiTag: "早期产品化",
     dataQuality,
@@ -224,5 +228,5 @@ export function parsedReportToDashboardCompany(
         sourceUrl: parsed.sourceUrl,
       },
     ],
-  };
+  });
 }

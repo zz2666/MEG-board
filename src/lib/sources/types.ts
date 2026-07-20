@@ -90,6 +90,21 @@ export type ParsedBusinessSegment = {
   confidence: number;
 };
 
+export type ParsedMarketReaction = {
+  baselineDate?: string;
+  reactionDate?: string;
+  baselineClose?: number;
+  reactionOpen?: number;
+  reactionClose?: number;
+  openChangePct?: number;
+  closeChangePct?: number;
+  currency?: string;
+  provider?: string;
+  methodology?: string;
+  status?: "verified" | "estimated" | "unavailable";
+  sourceUrl?: string;
+};
+
 export type ParsedQuickNote = {
   headline: string;
   highlights: string[];
@@ -125,6 +140,7 @@ export type ParsedEarningsReport = {
   metrics: ParsedFinancialMetric[];
   segments: ParsedBusinessSegment[];
   quickNote: ParsedQuickNote;
+  marketReaction?: ParsedMarketReaction;
   comparativeReports?: ParsedComparativeReport[];
 };
 

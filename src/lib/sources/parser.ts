@@ -54,6 +54,7 @@ export async function parseEarningsReport(params: {
       sourceUrl: params.sourceUrl,
       sourceTitle: params.sourceTitle,
       releaseDate: params.releaseDate,
+      html: params.html,
     });
   }
 
