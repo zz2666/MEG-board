@@ -72,4 +72,32 @@ Provider 失败会继续尝试后备来源。API Key 仅通过服务端环境变
 - 阿里官网季度结果页新增/已暴露 `transcriptUrl`、`presentationUrl`、`webcastUrl`。已验证英文 transcript PDF 为 18 页、37,245 字符，并写入本地快照；来源标记为 `official-verbatim`。
 - 官方发现器现会解析阿里 SSR 页面中的 `QuarterlyData` manifest，后续不再依赖手工固化 URL。
 - 京东、快手、美团、美图、知乎、携程的官方回放页未发现可下载的 transcript、字幕或 presentation 文本，仍需 ASR。
-- 网易、百度、微博官网在本轮网络环境仍超时或 TLS 失败；中文在线仅发现会前说明会公告；Aeromexico 未发现对应电话会。因此不把新闻稿或普通财报公告冒充电话会材料。
+- 网易、百度官网在本轮网络环境连接失败，微博官网返回 Akamai 403；中文在线仅发现会前说明会公告；Aeromexico 未发现对应电话会。因此不把新闻稿或普通财报公告冒充电话会材料。
+
+### 中文在线、微博、网易、百度定向复核
+
+| 公司 | 官方证据 | 可抓取结果 | 状态判断 |
+| --- | --- | --- | --- |
+| 中文在线 | 巨潮官方接口在 2026-03-01 至 2026-07-17 分别检索“业绩说明会”“投资者关系活动记录”“调研”；仅命中 2026-05-07 的[会前公告](https://static.cninfo.com.cn/finalpage/2026-05-07/1225282622.PDF)。 | 未发现会后活动记录、会议纪要、文字实录或回放附件。 | `未发布会后材料`；不入电话会库。 |
+| 微博 | [2026 Q1 官方 6-K 附件](https://www.sec.gov/Archives/edgar/data/1595761/000110465926067141/tm2615571d1_ex99-1.htm)给出[会议注册页](https://register-conf.media-server.com/register/BIb549b1f6935046d98b52a0fe61be918e)，并声明 live/archived webcast 位于微博 IR。注册平台公开事件元数据显示会议已于 2026-05-28 完成。 | 注册页可访问，但事件元数据没有 replay/media URL；微博 IR 当前返回 403。 | `官方确认有归档回放，但官网不可达/缺媒体直链`；不能进入 ASR。 |
+| 网易 | [2026 Q1 官方 6-K 附件](https://www.sec.gov/Archives/edgar/data/1110646/000110465926064764/tm2615053d1_ex99-1.htm)明确电话会有同步 webcast，并说明 webcast 与 replay 在网易 IR 保留 12 个月。 | 网易 IR 首页及公开 `FinancialReport` feed 当前连接失败；SEC 附件没有媒体直链。 | `官方确认有归档回放，但官网不可达/缺媒体直链`；不能进入 ASR。 |
+| 百度 | [2026 Q1 官方 6-K 附件](https://www.sec.gov/Archives/edgar/data/1329099/000119312526228123/d156481dex991.htm)明确 live/archived webcast 位于百度 IR，并给出会议注册链接。 | 百度 IR 首页及公开 `FinancialReport` feed 当前连接失败；会议注册链接当前返回 404。 | `官方确认有归档回放，但官网不可达/缺媒体直链`；不能进入 ASR。 |
+
+这里的 6-K 附件只用来证明电话会和归档 webcast 的存在。附件正文仍是财报新闻稿，不作为 transcript 或 prepared remarks 入库；只有后续拿到可访问的官方媒体 URL，才把对应公司转成 `official-media-only` 并进入 ASR 队列。
+
+### 访问障碍诊断与后续动作
+
+这些故障并非由“美股身份”直接导致，也不能简单归类为必须翻墙。微博、网易和百度的 IR 站点由境外投资者关系服务与 Akamai CDN 承载，当前采集服务器的公网出口到对应 CDN 节点不稳定或被边缘策略拒绝：
+
+- 微博：DNS、TCP 和 TLS 均正常，Akamai 明确返回 HTTP 403，属于出口 IP、地域或自动化流量策略层面的拒绝。
+- 网易：TCP/TLS 能完成；HTTP/2 返回 `INTERNAL_ERROR`，HTTP/1.1 请求则长时间无响应，更像 CDN 边缘节点或 WAF 对当前出口处理异常。
+- 百度：部分 Akamai 节点 TCP 超时；切换节点后 TLS 可以完成，但 HTTP 层仍无响应，属于跨境路由/CDN 边缘可达性问题。
+- 中文在线：巨潮接口正常，不存在网络壁垒；当前缺失是公司没有公开会后材料。
+
+已验证更换浏览器 User-Agent、强制 IPv4、HTTP/1.1、TLS 1.2 和不同 CDN 节点均未解决问题。因此不继续通过伪装请求头或高频代理对抗 WAF。建议后续：
+
+1. 用本地家庭网络、手机热点或已有的合规境外网络出口打开三家 IR 网站，确认是否仅服务器出口受限。
+2. 浏览器可以访问时，保存季度 webcast 页面 URL；如需提取媒体，可在开发者工具的 Media/XHR 中查找 `.mp3`、`.m3u8`、`.mp4`、`media-server`、`webcast` 或 `playback`，同时保留页面或 HAR，避免只保存会过期的签名 URL。
+3. 生产采集可部署香港、新加坡或美国的低频只读 Worker，记录出口地区、HTTP 状态、最终 URL、HTML/文件哈希和抓取时间，再同步回主服务。
+4. 无法获得媒体直链时，联系公司 IR 索取归档回放或文字稿，或接入具备内容授权的第三方 transcript Provider。
+5. 缺失状态应细分为：中文在线 `not_published`；微博 `official_replay_confirmed/access_denied`；网易 `official_replay_confirmed/upstream_timeout`；百度 `official_replay_confirmed/network_unreachable`。
