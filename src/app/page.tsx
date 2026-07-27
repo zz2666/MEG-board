@@ -94,12 +94,25 @@ const statusStyles = {
   抓取中: "status crawling",
 };
 
-function formatSigned(value: number, suffix = "%") {
+function formatSigned(value: number | null, suffix = "%") {
+  if (value === null) return "未披露";
   const sign = value > 0 ? "+" : "";
   return `${sign}${value.toFixed(value % 1 === 0 ? 0 : 1)}${suffix}`;
 }
 
-function getChangeClass(value: number) {
+const marketSessionLabels = {
+  "pre-market": "盘前发布",
+  intraday: "盘中发布",
+  "post-market": "盘后发布",
+  "date-only": "仅确认日期",
+};
+
+function formatMarketVolume(value: number) {
+  return new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+}
+
+function getChangeClass(value: number | null) {
+  if (value === null) return "change unavailable";
   if (value > 0) return "change positive";
   if (value < 0) return "change negative";
   return "change";
@@ -700,21 +713,30 @@ export default function Home() {
             <strong>
               {isMarketReactionUnavailable(activeCompany.shareReaction) ? "未接入行情源" : activeCompany.shareReaction}
             </strong>
-            <span>
-              {isMarketReactionUnavailable(activeCompany.shareReaction)
-                ? "需要接入实时/历史行情 API，并用财报发布时间后的首个交易窗口校验。"
-                : "财报后首个交易窗口"}
-            </span>
+            <span>{activeCompany.marketReaction?.eventSession
+              ? marketSessionLabels[activeCompany.marketReaction.eventSession]
+              : isMarketReactionUnavailable(activeCompany.shareReaction)
+                ? "需要公告时点和历史行情"
+                : "财报后首个交易窗口"}</span>
             <div className="reaction-strip">
               <span>Revenue {formatSigned(revenueMetric.yoy)} YoY</span>
               <span>Margin {formatSigned(marginMetric.yoy, "pct")}</span>
             </div>
             {activeCompany.marketReaction ? (
-              <div className="reaction-detail">
-                <span>{activeCompany.marketReaction.provider ?? "行情源待确认"}</span>
-                {activeCompany.marketReaction.baselineDate ? <span>基准 {activeCompany.marketReaction.baselineDate}</span> : null}
-                {activeCompany.marketReaction.reactionDate ? <span>反应日 {activeCompany.marketReaction.reactionDate}</span> : null}
-              </div>
+              <>
+                <div className="reaction-metrics">
+                  {activeCompany.marketReaction.excessReturnPct !== undefined ? <div><small>相对基准</small><b>{formatSigned(activeCompany.marketReaction.excessReturnPct)}</b></div> : null}
+                  {activeCompany.marketReaction.volumeChangePct !== undefined ? <div><small>成交量变化</small><b>{formatSigned(activeCompany.marketReaction.volumeChangePct)}</b></div> : null}
+                  {activeCompany.marketReaction.turnoverRate !== undefined ? <div><small>换手率</small><b>{activeCompany.marketReaction.turnoverRate.toFixed(2)}%</b></div> : null}
+                  {activeCompany.marketReaction.reactionVolume !== undefined ? <div><small>反应日成交量</small><b>{formatMarketVolume(activeCompany.marketReaction.reactionVolume)}</b></div> : null}
+                </div>
+                <div className="reaction-detail">
+                  <span>{activeCompany.marketReaction.provider ?? "行情源待确认"}</span>
+                  {activeCompany.marketReaction.benchmarkLabel ? <span>基准 {activeCompany.marketReaction.benchmarkLabel}{activeCompany.marketReaction.benchmarkChangePct !== undefined ? ` ${formatSigned(activeCompany.marketReaction.benchmarkChangePct)}` : ""}</span> : null}
+                  {activeCompany.marketReaction.baselineDate ? <span>基准日 {activeCompany.marketReaction.baselineDate}</span> : null}
+                  {activeCompany.marketReaction.reactionDate ? <span>反应日 {activeCompany.marketReaction.reactionDate}</span> : null}
+                </div>
+              </>
             ) : null}
           </div>
         </section>
@@ -861,6 +883,7 @@ export default function Home() {
                         QoQ {formatSigned(activeSegmentData.qoq)}
                       </span>
                       {activeSegmentData.margin ? <span>毛利率 {activeSegmentData.margin}%</span> : null}
+                      <span>{activeSegmentData.trendBasis === "derived" ? "增速反推" : "官方历史"}</span>
                     </div>
                   </div>
                   <MiniSparkline values={activeSegmentData.trend} color={activeSegmentData.color} />

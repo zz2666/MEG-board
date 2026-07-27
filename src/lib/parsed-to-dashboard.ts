@@ -19,6 +19,7 @@ import type {
 } from "@/lib/sources/types";
 import { parseFiscalPeriod } from "@/lib/period";
 import { enrichCompanyDataAvailability } from "@/lib/data-availability";
+import { buildSegmentHistory } from "@/lib/segment-history";
 
 type ReportLike = {
   fiscalYear: number;
@@ -27,6 +28,9 @@ type ReportLike = {
   reportDate?: string;
   releaseDate?: string;
   metrics: ParsedFinancialMetric[];
+  sourceUrl?: string;
+  sourceLabel?: string;
+  quickNote?: string;
 };
 
 const metricMeta: Record<
@@ -79,8 +83,8 @@ function buildDashboardMetric(
     value: isMonetaryUnit(metric.unit) ? toDashboardMonetaryValue(metric.value, metric.unit) : metric.value,
     displayValue: formatMetricDisplay(metric.value, metric.unit),
     unit: metric.unit === "%" ? "%" : currencyFromUnit(metric.unit),
-    yoy: metric.yoy ?? 0,
-    qoq: metric.qoq ?? 0,
+    yoy: metric.yoy ?? null,
+    qoq: metric.qoq ?? null,
     source: metric.sourceAnchor,
     sourceUrl,
     rank: thirdParty ? (meta.rank === "衍生指标" ? "第三方衍生" : "第三方指标") : meta.rank,
@@ -93,7 +97,11 @@ function buildQuarterPoint(report: ReportLike, currencyUnit: string): QuarterPoi
   const netProfit = metricValue(report, "net_income_attributable") ?? 0;
   const grossMargin = metricValue(report, "gross_margin") ?? (revenue ? (grossProfit / revenue) * 100 : 0);
   const operatingMargin = metricValue(report, "operating_margin");
-  const expenseRatio = metricValue(report, "expense_ratio");
+  const explicitExpenseRatio = metricValue(report, "expense_ratio");
+  const operatingProfit = metricValue(report, "operating_profit");
+  const expenseRatio = explicitExpenseRatio ?? (
+    revenue && operatingProfit !== null ? ((grossProfit - operatingProfit) / revenue) * 100 : null
+  );
 
   const monetaryMultiplier = currencyUnit === "RMB bn" ? 10 : 1;
 
@@ -105,24 +113,42 @@ function buildQuarterPoint(report: ReportLike, currencyUnit: string): QuarterPoi
     grossMargin: round(grossMargin),
     operatingMargin: operatingMargin === null ? null : round(operatingMargin),
     expenseRatio: expenseRatio === null ? null : round(expenseRatio),
+    reportDate: report.reportDate,
+    releaseDate: report.releaseDate,
+    sourceUrl: report.sourceUrl,
+    sourceLabel: report.sourceLabel,
+    quickNote: report.quickNote,
   };
 }
 
-function buildSegments(segments: ParsedBusinessSegment[]): Segment[] {
+function buildSegments(segments: ParsedBusinessSegment[], currentPeriod: string): Segment[] {
   return segments.map((segment, index) => {
     const revenue = segment.revenue ?? 0;
     const revenueUnit = segment.revenueUnit ?? "RMB bn";
+    const dashboardRevenue = round(toDashboardMonetaryValue(revenue, revenueUnit));
+    const history = buildSegmentHistory({
+      currentPeriod,
+      currentRevenue: dashboardRevenue,
+      yoy: segment.yoy,
+      qoq: segment.qoq,
+      reported: segment.history?.map((point) => ({
+        periodLabel: point.periodLabel,
+        revenue: toDashboardMonetaryValue(point.revenue, revenueUnit),
+      })),
+    });
     return {
       name: segment.name,
-      revenue: round(toDashboardMonetaryValue(revenue, revenueUnit)),
+      revenue: dashboardRevenue,
       displayRevenue: formatMetricDisplay(revenue, revenueUnit),
       share: segment.share ?? 0,
-      yoy: segment.yoy ?? 0,
-      qoq: segment.qoq ?? 0,
+      yoy: segment.yoy ?? null,
+      qoq: segment.qoq ?? null,
       margin: segment.grossMargin ?? undefined,
       driver: segment.driver ?? "官方披露暂未抽取驱动描述。",
       color: segmentColors[index % segmentColors.length],
-      trend: [round(revenue * 10)],
+      trend: history.values,
+      trendPeriods: history.periods,
+      trendBasis: history.basis,
     };
   });
 }
@@ -158,7 +184,11 @@ export function parsedReportToDashboardCompany(
   const period = parseFiscalPeriod(parsed.periodLabel);
   const comparativeReports = parsed.comparativeReports ?? [];
   const reports: ReportLike[] = [
-    ...comparativeReports,
+    ...comparativeReports.map((report) => ({
+      ...report,
+      sourceUrl: parsed.sourceUrl,
+      sourceLabel: `${options.sourceLabel ?? officialSourceLabel(config)} · comparative`,
+    })),
     {
       fiscalYear: parsed.fiscalYear,
       fiscalQuarter: parsed.fiscalQuarter,
@@ -166,6 +196,9 @@ export function parsedReportToDashboardCompany(
       reportDate: parsed.reportDate,
       releaseDate: parsed.releaseDate,
       metrics: parsed.metrics,
+      sourceUrl: parsed.sourceUrl,
+      sourceLabel: options.sourceLabel ?? officialSourceLabel(config),
+      quickNote: parsed.quickNote.headline,
     },
   ].sort((first, second) => `${first.fiscalYear}${first.fiscalQuarter}`.localeCompare(`${second.fiscalYear}${second.fiscalQuarter}`));
   const metrics = parsed.metrics
@@ -216,7 +249,7 @@ export function parsedReportToDashboardCompany(
     risks: quickNoteArray(parsed.quickNote.weaknesses, ["后续需补充人工 review。"]),
     metrics,
     quarters: reports.map((report) => buildQuarterPoint(report, currencyUnit)),
-    segments: buildSegments(parsed.segments),
+    segments: buildSegments(parsed.segments, parsed.periodLabel),
     aiDevelopments: [
       {
         title: "财报披露中的 AI 相关信息",

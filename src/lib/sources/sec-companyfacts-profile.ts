@@ -413,6 +413,7 @@ export function parseSecCompanyFactsUsTechReport(params: {
     html: params.html,
     revenue: revenue.current,
     sourceUrl: params.sourceUrl,
+    periodLabel: periodLabel(currentFiscalYear, currentFiscalQuarter),
   });
   const rawText = JSON.stringify({
     entityName: params.facts.entityName,

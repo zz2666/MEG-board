@@ -263,6 +263,8 @@ LLM 相关代码：
 - 配置 OpenAI-compatible API 时生成带逐字稿引用的中文摘要；未配置时保存抽取式草稿并标记待校验。
 - 第三方 API 全文默认不对外返回，只展示摘要引用片段；明确取得展示权限后可打开全文开关。
 
+当前覆盖为 7 家已有文字材料、6 家仅有官方回放、5 家缺少可用会后材料。ASR 只适用于 6 家官方回放；Aeromexico、中文在线、微博、网易、百度仍需官方 IR/CDN 直链、具备内容授权的第三方来源或人工补录。`data/coverage-report.json` 会为这 5 家记录官方发现状态、入口 URL 和下一步动作。
+
 ### 数据读取
 
 `/api/companies` 当前读取顺序：
@@ -283,7 +285,7 @@ LLM 相关代码：
 - 网易 2026 Q1：SEC 6-K Exhibit 99.1。
 - 百度 2026 Q1：SEC 6-K Exhibit 99.1。
 - Aeromexico 2025 FY：SEC 20-F inline XBRL。
-- Alphabet、Meta、Apple、微软：SEC CompanyFacts / 10-Q XBRL 公司级指标。
+- Alphabet、Meta、Apple、微软：SEC CompanyFacts 公司级指标与 10-Q HTML 分部表。
 - 阿里、京东、携程、微博、知乎：SEC 6-K Exhibit HTML 公司级指标和主要收入分部。
 
 支持内容：
@@ -299,7 +301,7 @@ LLM 相关代码：
 - Quick Note seed。
 - SQL 持久化和 snapshot 输出。
 
-CompanyFacts parser 当前覆盖公司级指标，不直接抽业务分部。Alphabet、Meta、Apple、微软的分部收入表还需要后续补 10-Q HTML 表格 parser 或 CompanyFacts dimensional facts 映射。
+Alphabet、Meta、Apple、微软的 10-Q 分部 parser 已用真实 SEC 文件验收，分别覆盖 3、2、5、3 个分部，并保留当前期与上年同期值。分部趋势优先展示官方历史；只有明确披露增速且没有历史表时才反推比较期，并在界面标记为“增速反推”。
 
 ### 外部 parser 选型
 
@@ -320,16 +322,15 @@ AkShare bootstrap 已经覆盖当前 tracking list 的 18 家公司，能拉到�
 - YoY / QoQ。
 - 多期历史趋势。
 
-这些公司在看板中标记为 `AkShare third-party`。它们能用于看板浏览，但不开放 LLM 财报生成。
+AkShare 数据与官方快照按期次合并：同一报告边界始终保留官方指标、来源和分部，仅用第三方数据补多期历史；只有官方 parser 缺失或第三方期次更新时才标记为 `AkShare third-party`，这类数据不开放 LLM 财报生成。
 
 ### 行情反应
 
 已接入 AkShare/EastMoney 历史日线，用于计算财报后首个交易日反应。
 
-当前 snapshot 已算出 6 家：
+当前 snapshot 有 5 家同季度可用结果：
 
 - `chineseall`：中文在线。
-- `alphabet`：Alphabet。
 - `meta`：Meta。
 - `apple`：Apple。
 - `netease`：网易。
@@ -338,10 +339,17 @@ AkShare bootstrap 已经覆盖当前 tracking list 的 18 家公司，能拉到�
 计算口径：
 
 ```text
-公告日前/当日收盘价 -> 公告后首个交易日开盘价/收盘价
+按盘前/盘中/盘后公告时段选择基准收盘 -> 首个可交易反应窗口的开盘价/收盘价
 ```
 
-只在存在可靠公告日并且历史行情请求成功时写入结果。其余公司继续显示未接入状态，避免用季度截止日误算市场反应。
+结构化字段已包含公告时段、基准与反应日成交量、成交量变化、换手率、基准指数/ETF 涨跌和超额收益，并已贯通 snapshot、PostgreSQL、首页和公司详情页。只在存在可靠公告时点且历史行情请求成功时写入；当前 EastMoney 价格接口会间歇性断开，未成功的 13 家继续显示不可用。Alphabet 已更新到 2026 Q2，因此没有沿用旧 Q1 行情。
+
+### 历史季度档案
+
+- 公司详情页可进入任一已保存季度，并按真实历史基数计算 YoY/QoQ；比较期缺失时显示“未披露”，不再填 0。
+- 利润率变化使用百分点，收入和利润使用增长率。
+- 历史页和 Markdown/CSV 导出共用同一个季度模型，保留该期来源、Quick Note、分部和缺失状态。
+- 当前 18 家都有 8 个历史点；17 家有多期营业利润率，16 家有多期费用率。费用率在未直接披露时按 `(毛利润 - 营业利润) / 营收` 计算。
 
 ### AI 相关新闻
 
@@ -371,21 +379,15 @@ AkShare bootstrap 已经覆盖当前 tracking list 的 18 家公司，能拉到�
 
 ### 官方 parser 覆盖
 
-需要继续补齐公司级 deterministic parser：
-
-- B 站：SEC 6-K 结果公告 discovery 与 row label 映射。
-- Alphabet、Meta、Apple、微软：已补 CompanyFacts 公司级指标；分部表仍待补。
-- 腾讯、快手、美团、美图：HKEX / 公司 IR PDF 表格解析规则。
-- 中文在线：CNINFO / A 股 PDF 表格解析规则。
+18 家当前期官方 deterministic parser 已通过快照验收。后续重点是增加更老季度的官方分部表和 source archive，尤其是当前只有单期分部历史的 Aeromexico；第三方历史只作为趋势补充，不替代官方档案。
 
 ### 公告日和行情反应
 
 还需要：
 
-- 给未覆盖公司补 `knownReports.releaseDate` 或实现公告发现逻辑。
-- 区分盘前、盘后、港股/美股/ A 股交易日历。
-- 增加指数相对表现，例如相对恒生科技、纳斯达克、创业板。
-- 增加成交量、换手率和异常波动。
+- 给未覆盖公司补可靠到分钟的 `knownReports.releaseDate` 或公告发现逻辑。
+- 接入稳定、具备授权的行情 API，并补齐港股/美股/A 股正式交易日历。
+- 在现有基准、成交量和换手率字段上增加异常波动阈值与告警。
 - 后续如需商用，应替换为正式授权行情 API。
 
 ### 数据平台
@@ -393,21 +395,16 @@ AkShare bootstrap 已经覆盖当前 tracking list 的 18 家公司，能拉到�
 待实现：
 
 - 把 snapshot 流程迁移到 SQL-first 的定时任务。
-- 增加人工校验后台。
-- 增加 parser 置信度和人工 override。
-- 增加 ProcessingJob 队列和失败重试。
+- 把现有人工校验和 ProcessingJob 模型接到正式公司数据库与权限系统。
+- 将当前进程内刷新升级为独立队列 worker、失败重试和告警。
 - Redis/BullMQ 目前只在 PRD 里规划，代码中尚未落地。
 
 ### 产品功能
 
 待实现：
 
-- 公司详情页 `/company/[ticker]`。
-- 单季度财报详情页 `/company/[ticker]/earnings/[period]`。
-- 数据管理页 `/admin/data`。
 - 股票池维护页 `/admin/companies`。
-- 多报告期切换。
-- 下载/导出 Markdown、PDF 或 CSV。
+- PDF 导出；Markdown 和 CSV 已完成。
 - 用户权限和登录。
 - 估值和一致预期对比。
 
@@ -593,10 +590,10 @@ docs/PRD.md                             产品需求说明
 
 ## 当前已知限制
 
-- 大部分公司还没有完整官方 parser，业务分部和细粒度费用指标仍需要补规则。
+- 当前期官方 parser 已覆盖 18 家；更早季度仍缺少完整官方分部、Quick Note 和逐字段来源档案。
 - AkShare/EastMoney 是第三方公开数据源，可能因上游字段、网络或限流变化导致抓取失败。
 - 行情反应依赖可靠公告日，不能用财报报告期截止日替代。
-- 当前 dashboard 是单页 MVP，后续详情页和管理页还没拆。
+- 公司详情、历史季度详情和数据管理页已拆分；股票池维护页仍待实现。
 - Redis/BullMQ、权限、定时任务、人工校验后台尚未实现。
 - LLM 生成依赖外部 OpenAI-compatible 服务和 API key。
 

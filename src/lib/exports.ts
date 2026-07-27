@@ -7,11 +7,13 @@ function csvCell(value: unknown) {
 }
 
 export function buildCompanyMarkdown(company: Company) {
+  const change = (value: number | null) => value === null ? "未披露" : value + "%";
+  const optionalChange = (value: number | undefined) => value === undefined ? "未披露" : value + "%";
   const metricLines = company.metrics.map(
-    (metric) => "| " + metric.label + " | " + metric.displayValue + " | " + metric.yoy + "% | " + metric.qoq + "% | " + metric.source + " |",
+    (metric) => "| " + metric.label + " | " + metric.displayValue + " | " + change(metric.yoy) + " | " + change(metric.qoq) + " | " + metric.source + " |",
   );
   const segmentLines = company.segments.map(
-    (segment) => "| " + segment.name + " | " + segment.displayRevenue + " | " + segment.share + "% | " + segment.yoy + "% | " + segment.qoq + "% | " + segment.driver + " |",
+    (segment) => "| " + segment.name + " | " + segment.displayRevenue + " | " + segment.share + "% | " + change(segment.yoy) + " | " + change(segment.qoq) + " | " + segment.driver + " |",
   );
   const gapLines = (company.dataGaps ?? []).map(
     (gap) => "- " + gap.label + "：" + dataGapReasonLabels[gap.reason] + (gap.details ? "（" + gap.details + "）" : ""),
@@ -44,6 +46,16 @@ export function buildCompanyMarkdown(company: Company) {
     "## 行情反应",
     "",
     company.shareReaction,
+    ...(company.marketReaction
+      ? [
+          "",
+          "- 公告时段：" + (company.marketReaction.eventSession ?? "未披露"),
+          "- 行情源：" + (company.marketReaction.provider ?? "未披露"),
+          "- 相对基准：" + (company.marketReaction.benchmarkLabel ?? "未披露") + "，超额收益 " + optionalChange(company.marketReaction.excessReturnPct),
+          "- 成交量变化：" + optionalChange(company.marketReaction.volumeChangePct) + "，换手率 " + optionalChange(company.marketReaction.turnoverRate),
+          "- 计算口径：" + (company.marketReaction.methodology ?? "未披露"),
+        ]
+      : []),
     "",
     "## 数据缺口",
     "",
@@ -60,6 +72,13 @@ export function buildCompanyCsv(company: Company) {
   }
   for (const segment of company.segments) {
     rows.push([company.name, company.ticker, company.fiscalPeriod, "segment", segment.name, segment.revenue, "dashboard currency", segment.yoy, segment.qoq, segment.driver]);
+  }
+  if (company.marketReaction) {
+    const reaction = company.marketReaction;
+    rows.push([company.name, company.ticker, company.fiscalPeriod, "market_reaction", "close_change", reaction.closeChangePct, "%", "", "", reaction.methodology]);
+    rows.push([company.name, company.ticker, company.fiscalPeriod, "market_reaction", "excess_return", reaction.excessReturnPct, "%", "", "", reaction.benchmarkLabel]);
+    rows.push([company.name, company.ticker, company.fiscalPeriod, "market_reaction", "volume_change", reaction.volumeChangePct, "%", "", "", reaction.provider]);
+    rows.push([company.name, company.ticker, company.fiscalPeriod, "market_reaction", "turnover_rate", reaction.turnoverRate, "%", "", "", reaction.eventSession]);
   }
   for (const gap of company.dataGaps ?? []) {
     rows.push([company.name, company.ticker, company.fiscalPeriod, "data_gap", gap.label, "", "", "", "", dataGapReasonLabels[gap.reason] + ": " + (gap.details ?? "")]);

@@ -88,6 +88,10 @@ export type ParsedBusinessSegment = {
   grossMargin?: number | null;
   driver?: string | null;
   confidence: number;
+  history?: Array<{
+    periodLabel: string;
+    revenue: number;
+  }>;
 };
 
 export type ParsedMarketReaction = {
@@ -101,6 +105,14 @@ export type ParsedMarketReaction = {
   currency?: string;
   provider?: string;
   methodology?: string;
+  eventSession?: "pre-market" | "intraday" | "post-market" | "date-only";
+  baselineVolume?: number;
+  reactionVolume?: number;
+  volumeChangePct?: number;
+  turnoverRate?: number;
+  benchmarkLabel?: string;
+  benchmarkChangePct?: number;
+  excessReturnPct?: number;
   status?: "verified" | "estimated" | "unavailable";
   sourceUrl?: string;
 };

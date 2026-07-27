@@ -38,6 +38,8 @@ export async function POST(request: Request, context: { params: Promise<{ report
     marketReaction?: {
       baselineDate?: string; reactionDate?: string; baselineClose?: number; reactionOpen?: number; reactionClose?: number;
       openChangePct?: number; closeChangePct?: number; currency?: string; provider?: string; methodology?: string; status?: string; sourceUrl?: string;
+      eventSession?: string; baselineVolume?: number; reactionVolume?: number; volumeChangePct?: number; turnoverRate?: number;
+      benchmarkLabel?: string; benchmarkChangePct?: number; excessReturnPct?: number;
     };
   };
   if (!body.reviewer?.trim() || !body.decision || !["APPROVED", "CORRECTED", "REJECTED"].includes(body.decision)) {

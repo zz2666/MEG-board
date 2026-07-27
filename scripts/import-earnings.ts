@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { PDFParse } from "pdf-parse";
 import { prisma } from "@/lib/db";
 import { parsedReportToDashboardCompany } from "@/lib/parsed-to-dashboard";
-import { writeEarningsSnapshot } from "@/lib/snapshot";
+import { readEarningsSnapshot, writeEarningsSnapshot } from "@/lib/snapshot";
+import { mergeDashboardCompany } from "@/lib/snapshot-merge";
 import { getCompanyConfig, trackedCompanyConfigs } from "@/lib/sources/company-config";
 import { persistDiscoveredSourceOnly, persistParsedEarningsReport } from "@/lib/sources/persist";
 import { parseEarningsReport } from "@/lib/sources/parser";
@@ -359,17 +360,28 @@ async function main() {
       (result): result is Extract<FetchResult, { kind: "parsed" }> => result.kind === "parsed",
     );
 
+    const existing = await readEarningsSnapshot();
+    const merged = new Map(existing?.companies.map((company) => [company.id, company]) ?? []);
+    for (const result of parsedResults) {
+      const incoming = parsedReportToDashboardCompany(result.config, result.parsed);
+      merged.set(incoming.id, mergeDashboardCompany(merged.get(incoming.id), incoming));
+    }
+    const companies = trackedCompanyConfigs.flatMap((config) => {
+      const company = merged.get(config.id);
+      return company ? [company] : [];
+    });
+
     await writeEarningsSnapshot({
       generatedAt: new Date().toISOString(),
       provenance: {
         mode: "snapshot",
         note:
-          "Temporary snapshot generated from official source parsers. This is a DB-free bridge until PostgreSQL is connected.",
-        sourceUrls: parsedResults.map((result) => result.parsed.sourceUrl),
+          "Snapshot merges official source parsers with existing history and market reactions. Official fields take precedence at the same reporting boundary.",
+        sourceUrls: companies.map((company) => company.sourceUrl).filter((url): url is string => Boolean(url)),
       },
-      companies: parsedResults.map((result) => parsedReportToDashboardCompany(result.config, result.parsed)),
+      companies,
     });
-    console.log(`wrote snapshot with ${parsedResults.length} parsed companies`);
+    console.log(`wrote snapshot with ${companies.length} companies (${parsedResults.length} official parser results)`);
   }
 }
 

@@ -14,6 +14,18 @@ const registeredProfiles = new Set([
   "sec-companyfacts-us-tech",
 ]);
 
+const missingCallNextActions: Record<string, string> = {
+  aeromexico: "向 Aeromexico IR 获取当期电话会录音或逐字稿，或接入有授权的第三方来源；也可人工导入材料。",
+  chineseall: "继续在巨潮资讯检索业绩说明会/投资者关系活动记录；没有公开材料时需要公司授权来源或人工补录。",
+  weibo: "从微博 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+  netease: "从网易 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+  baidu: "从百度 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+};
+
+function hasComputedMarketReaction(value?: string) {
+  return Boolean(value && !["待接入", "未配置", "需接入", "实时行情源校验"].some((keyword) => value.includes(keyword)));
+}
+
 function parserFamily(profile: string | undefined) {
   if (profile === "sec-companyfacts-us-tech") return "SEC CompanyFacts / 10-Q XBRL";
   if (profile === "sec-6k-standard") return "SEC 6-K Exhibit HTML";
@@ -40,6 +52,22 @@ async function main() {
       .sort((first, second) => second.updatedAt.localeCompare(first.updatedAt))[0];
     const officialPublished =
       financial?.dataQuality === "SEC verified" || financial?.dataQuality === "Official verified";
+    const earningsCall = call
+      ? call.source.materialType === "prepared-remarks"
+        ? "official-non-verbatim"
+        : call.source.verification ?? "transcript"
+      : company.officialEarningsCallReplayUrls?.length
+        ? "official-media-only"
+        : "missing";
+    const mediaOnly = earningsCall === "official-media-only";
+    const officialEntryPoints = [
+      ...(company.officialEarningsCallSeeds ?? []),
+      ...(company.irUrl ? [company.irUrl] : []),
+    ].filter((value, index, values) => values.indexOf(value) === index);
+    const segmentHistoryPeriods = Math.max(
+      0,
+      ...(financial?.segments.map((segment) => segment.trendPeriods?.length ?? segment.trend.length) ?? []),
+    );
     return {
       id: company.id,
       name: company.name,
@@ -57,13 +85,22 @@ async function main() {
           ? "third-party-fallback"
           : "missing",
       segmentCoverage: financial?.segments.length ? `yes:${financial.segments.length}` : "no",
-      earningsCall: call
-        ? call.source.materialType === "prepared-remarks"
-          ? "official-non-verbatim"
-          : call.source.verification ?? "transcript"
-        : company.officialEarningsCallReplayUrls?.length
-          ? "official-media-only"
-          : "missing",
+      segmentHistoryPeriods,
+      marketReaction: hasComputedMarketReaction(financial?.shareReaction) ? "available" : "unavailable",
+      operatingMarginPoints: financial?.quarters.filter((quarter) => quarter.operatingMargin !== null).length ?? 0,
+      expenseRatioPoints: financial?.quarters.filter((quarter) => quarter.expenseRatio !== null).length ?? 0,
+      earningsCall,
+      earningsCallSourceStatus: call
+        ? "material-published"
+        : mediaOnly
+          ? "official-replay-found"
+          : "official-discovery-empty",
+      earningsCallNextAction: call
+        ? "none"
+        : mediaOnly
+          ? "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。"
+          : missingCallNextActions[company.id] ?? "补充官方来源、授权第三方逐字稿或人工导入材料。",
+      officialEarningsCallEntryPoints: officialEntryPoints,
     };
   });
 
@@ -76,6 +113,12 @@ async function main() {
     parserRegisteredUnverified: rows.filter((item) => item.parserStatus === "registered-unverified").length,
     earningsCallPublished: rows.filter((item) => !["missing", "official-media-only"].includes(item.earningsCall)).length,
     earningsCallMediaOnly: rows.filter((item) => item.earningsCall === "official-media-only").length,
+    earningsCallMissing: rows.filter((item) => item.earningsCall === "missing").length,
+    segmentPublished: rows.filter((item) => item.segmentCoverage !== "no").length,
+    segmentMultiPeriod: rows.filter((item) => item.segmentHistoryPeriods > 1).length,
+    marketReactionPublished: rows.filter((item) => item.marketReaction === "available").length,
+    operatingMarginHistory: rows.filter((item) => item.operatingMarginPoints > 1).length,
+    expenseRatioHistory: rows.filter((item) => item.expenseRatioPoints > 1).length,
   };
   console.log(JSON.stringify({ summary }));
 

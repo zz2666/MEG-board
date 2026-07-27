@@ -42,6 +42,14 @@ export type AkshareReportPayload = {
     currency?: string;
     provider?: string;
     methodology?: string;
+    eventSession?: "pre-market" | "intraday" | "post-market" | "date-only";
+    baselineVolume?: number;
+    reactionVolume?: number;
+    volumeChangePct?: number;
+    turnoverRate?: number;
+    benchmarkLabel?: string;
+    benchmarkChangePct?: number;
+    excessReturnPct?: number;
     status?: "estimated" | "verified" | "unavailable";
   } | null;
   currencyUnit: "RMB bn" | "USD bn" | "HKD bn";

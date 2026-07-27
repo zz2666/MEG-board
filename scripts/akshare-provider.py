@@ -58,6 +58,18 @@ def parse_date(value):
     return None
 
 
+def parse_event_datetime(value):
+    value = clean(value)
+    if value is None:
+        return None, True
+    text = str(value).strip()
+    date_only = len(text) <= 10
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")), date_only
+    except ValueError:
+        return parse_date(text), date_only
+
+
 def quarter_end_dates(limit=10):
     today = datetime.utcnow()
     ends = []
@@ -205,6 +217,8 @@ def price_row(row):
         "date": trade_date,
         "open": open_price,
         "close": close_price,
+        "volume": number(row.get("成交量") or row.get("volume")),
+        "turnoverRate": number(row.get("换手率") or row.get("turnover_rate")),
     }
 
 
@@ -257,9 +271,45 @@ def fetch_price_rows(args, start_date, end_date):
     return sorted(rows, key=lambda item: item["date"])
 
 
+def benchmark_args(args):
+    if args.market == "US":
+        ticker, hkex_code, label = "QQQ", "", "Nasdaq-100 ETF (QQQ)"
+    elif args.market == "HK":
+        ticker, hkex_code, label = "3033.HK", "03033", "Hang Seng TECH ETF (3033.HK)"
+    else:
+        ticker, hkex_code, label = "159915.SZ", "", "ChiNext ETF (159915.SZ)"
+    return argparse.Namespace(market=args.market, ticker=ticker, hkex_code=hkex_code), label
+
+
+def event_window(rows, event_date, event_session):
+    previous = next((row for row in reversed(rows) if row["date"] < event_date), None)
+    same_day = next((row for row in rows if row["date"] == event_date), None)
+    following = next((row for row in rows if row["date"] > event_date), None)
+    if event_session == "pre-market":
+        return previous, same_day or following
+    if event_session == "intraday":
+        return previous, same_day or following
+    if event_session == "post-market":
+        return same_day or previous, following
+    baseline = same_day or previous
+    return baseline, following
+
+
+def event_session(args, event_dt, date_only):
+    if date_only:
+        return "date-only"
+    minutes = event_dt.hour * 60 + event_dt.minute
+    close_minutes = 15 * 60 if args.market == "CN" else 16 * 60
+    if minutes < 9 * 60 + 30:
+        return "pre-market"
+    if minutes >= close_minutes:
+        return "post-market"
+    return "intraday"
+
+
 def build_market_reaction(args, report):
     event_text = report.get("releaseDate")
-    event_dt = parse_date(event_text)
+    event_dt, date_only = parse_event_datetime(event_text)
     if not event_dt:
         return None
 
@@ -270,19 +320,35 @@ def build_market_reaction(args, report):
         return None
 
     event_date = event_dt.date()
-    baseline = next((row for row in reversed(rows) if row["date"] <= event_date), None)
-    reaction = next((row for row in rows if row["date"] > event_date), None)
+    session = event_session(args, event_dt, date_only)
+    baseline, reaction = event_window(rows, event_date, session)
     if not baseline or not reaction or baseline["close"] == 0:
         return None
 
     close_change = (reaction["close"] / baseline["close"] - 1) * 100
     open_change = (reaction["open"] / baseline["close"] - 1) * 100
+    volume_change = None
+    if baseline.get("volume") and reaction.get("volume") is not None:
+        volume_change = (reaction["volume"] / baseline["volume"] - 1) * 100
+
+    benchmark_label = None
+    benchmark_change = None
+    excess_return = None
+    try:
+        benchmark_config, benchmark_label = benchmark_args(args)
+        benchmark_rows = fetch_price_rows(benchmark_config, start, end)
+        benchmark_baseline, benchmark_reaction = event_window(benchmark_rows, event_date, session)
+        if benchmark_baseline and benchmark_reaction and benchmark_baseline["close"]:
+            benchmark_change = (benchmark_reaction["close"] / benchmark_baseline["close"] - 1) * 100
+            excess_return = close_change - benchmark_change
+    except Exception:
+        benchmark_label = None
 
     return {
         "summary": (
             f"{market_label(args.market)}财报后首个交易日收盘 {signed_pct(close_change)}，"
             f"开盘 {signed_pct(open_change)}（{reaction['date'].isoformat()}，"
-            f"基准为 {baseline['date'].isoformat()} 收盘，AkShare/EastMoney 历史行情，按公告日估算）。"
+            f"基准为 {baseline['date'].isoformat()} 收盘，AkShare/EastMoney 历史行情，{session} 口径）。"
         ),
         "source": (
             f"AkShare/EastMoney daily bars; baselineClose={baseline['close']}; "
@@ -298,7 +364,15 @@ def build_market_reaction(args, report):
             "closeChangePct": round(close_change, 4),
             "currency": args.currency,
             "provider": "AkShare/EastMoney",
-            "methodology": "Previous/announcement-day close to next trading-day open and close.",
+            "methodology": "Announcement-session baseline close to first tradable reaction-window open and close.",
+            "eventSession": session,
+            "baselineVolume": baseline.get("volume"),
+            "reactionVolume": reaction.get("volume"),
+            "volumeChangePct": None if volume_change is None else round(volume_change, 4),
+            "turnoverRate": reaction.get("turnoverRate"),
+            "benchmarkLabel": benchmark_label,
+            "benchmarkChangePct": None if benchmark_change is None else round(benchmark_change, 4),
+            "excessReturnPct": None if excess_return is None else round(excess_return, 4),
             "status": "estimated",
         },
     }

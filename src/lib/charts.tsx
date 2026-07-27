@@ -130,10 +130,20 @@ export function TrendChart({
 }
 
 export function SegmentStackChart({ segments }: SegmentStackProps) {
-  const max = Math.max(...segments.flatMap((segment) => segment.trend));
-  const periods = segments[0]?.trend.map((_, index) => index) ?? [];
-  const barWidth = 44;
-  const gap = 28;
+  const periods = [...new Set(segments.flatMap((segment) =>
+    segment.trend.map((_, index) => segment.trendPeriods?.[index] ?? `P${index + 1}`),
+  ))].sort();
+  const periodValue = (segment: Segment, period: string) => {
+    const index = segment.trendPeriods?.indexOf(period) ?? Number(period.slice(1)) - 1;
+    return index >= 0 ? segment.trend[index] ?? 0 : 0;
+  };
+  const totals = periods.map((period) =>
+    segments.reduce((sum, segment) => sum + periodValue(segment, period), 0),
+  );
+  const max = Math.max(...totals, 1);
+  const availableWidth = 520;
+  const gap = periods.length > 1 ? Math.min(42, availableWidth / periods.length / 2) : 0;
+  const barWidth = Math.min(64, (availableWidth - gap * Math.max(periods.length - 1, 0)) / Math.max(periods.length, 1));
   const baseY = 220;
   const scale = 150 / max;
 
@@ -150,14 +160,15 @@ export function SegmentStackChart({ segments }: SegmentStackProps) {
             className="chart-grid"
           />
         ))}
-        {periods.map((periodIndex) => {
+        {periods.map((period, periodIndex) => {
           let offset = 0;
-          const x = 42 + periodIndex * (barWidth + gap);
+          const seriesWidth = periods.length * barWidth + Math.max(periods.length - 1, 0) * gap;
+          const x = 50 + (availableWidth - seriesWidth) / 2 + periodIndex * (barWidth + gap);
 
           return (
             <g key={periodIndex}>
               {segments.map((segment) => {
-                const height = segment.trend[periodIndex] * scale;
+                const height = periodValue(segment, period) * scale;
                 const y = baseY - offset - height;
                 offset += height;
                 return (
@@ -173,9 +184,7 @@ export function SegmentStackChart({ segments }: SegmentStackProps) {
                   />
                 );
               })}
-              <text x={x + barWidth / 2} y="241" textAnchor="middle" className="chart-label">
-                Q{periodIndex + 1}
-              </text>
+              <text x={x + barWidth / 2} y="241" textAnchor="middle" className="chart-label">{period}</text>
             </g>
           );
         })}

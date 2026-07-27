@@ -275,6 +275,14 @@ model MarketReaction {
   currency        String?
   provider        String?
   methodology     String?
+  eventSession    String?
+  baselineVolume  Decimal?       @db.Decimal(24, 4)
+  reactionVolume  Decimal?       @db.Decimal(24, 4)
+  volumeChangePct Decimal?       @db.Decimal(10, 4)
+  turnoverRate    Decimal?       @db.Decimal(10, 4)
+  benchmarkLabel  String?
+  benchmarkChangePct Decimal?    @db.Decimal(10, 4)
+  excessReturnPct Decimal?       @db.Decimal(10, 4)
   status          String         @default("estimated")
   sourceUrl       String?
   createdAt       DateTime       @default(now())

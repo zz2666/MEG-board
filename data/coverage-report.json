@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-07-17T04:43:43.400Z",
+  "generatedAt": "2026-07-27T01:48:05.998Z",
   "summary": {
     "total": 18,
     "officialPublished": 18,
@@ -7,7 +7,13 @@
     "parserValidated": 18,
     "parserRegisteredUnverified": 0,
     "earningsCallPublished": 7,
-    "earningsCallMediaOnly": 6
+    "earningsCallMediaOnly": 6,
+    "earningsCallMissing": 5,
+    "segmentPublished": 18,
+    "segmentMultiPeriod": 17,
+    "marketReactionPublished": 5,
+    "operatingMarginHistory": 17,
+    "expenseRatioHistory": 16
   },
   "companies": [
     {
@@ -19,7 +25,18 @@
       "financialPeriod": "2026 Q2",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:3",
-      "earningsCall": "missing"
+      "segmentHistoryPeriods": 1,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 0,
+      "earningsCall": "missing",
+      "earningsCallSourceStatus": "official-discovery-empty",
+      "earningsCallNextAction": "向 Aeromexico IR 获取当期电话会录音或逐字稿，或接入有授权的第三方来源；也可人工导入材料。",
+      "officialEarningsCallEntryPoints": [
+        "https://www.aeromexico.com/investors",
+        "https://www.aeromexico.com/inversionistas",
+        "https://www.aeromexico.com/"
+      ]
     },
     {
       "id": "alibaba",
@@ -30,7 +47,17 @@
       "financialPeriod": "2026 Q4",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:3",
-      "earningsCall": "official-verbatim"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "official-verbatim",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
+      "officialEarningsCallEntryPoints": [
+        "https://www.alibabagroup.com/en-US/ir",
+        "https://www.alibabagroup.com/en-US/ir-financial-reports-financial-results"
+      ]
     },
     {
       "id": "jd",
@@ -41,7 +68,19 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:2",
-      "earningsCall": "official-media-only"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "official-media-only",
+      "earningsCallSourceStatus": "official-replay-found",
+      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "officialEarningsCallEntryPoints": [
+        "https://ir.jd.com/presentations",
+        "https://ir.jd.com/quarterly-results",
+        "https://ir.jd.com/events/event-details/q1-2025-jdcom-inc-earnings-conference-call-0",
+        "https://ir.jd.com/"
+      ]
     },
     {
       "id": "chineseall",
@@ -52,7 +91,16 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:1",
-      "earningsCall": "missing"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "available",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "missing",
+      "earningsCallSourceStatus": "official-discovery-empty",
+      "earningsCallNextAction": "继续在巨潮资讯检索业绩说明会/投资者关系活动记录；没有公开材料时需要公司授权来源或人工补录。",
+      "officialEarningsCallEntryPoints": [
+        "https://www.cninfo.com.cn/"
+      ]
     },
     {
       "id": "kuaishou",
@@ -63,7 +111,18 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:3",
-      "earningsCall": "official-media-only"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "official-media-only",
+      "earningsCallSourceStatus": "official-replay-found",
+      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "officialEarningsCallEntryPoints": [
+        "https://ir.kuaishou.com/news-events/events-presentations",
+        "https://ir.kuaishou.com/events/event-details/kuaishou-technology-first-quarter-2026-financial-results-conference-call",
+        "https://ir.kuaishou.com/"
+      ]
     },
     {
       "id": "alphabet",
@@ -71,10 +130,19 @@
       "provider": "sec",
       "family": "SEC CompanyFacts / 10-Q XBRL",
       "parserStatus": "validated",
-      "financialPeriod": "2026 Q1",
+      "financialPeriod": "2026 Q2",
       "financialCoverage": "official-published",
-      "segmentCoverage": "no",
-      "earningsCall": "official-verbatim"
+      "segmentCoverage": "yes:3",
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "official-verbatim",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
+      "officialEarningsCallEntryPoints": [
+        "https://abc.xyz/investor/"
+      ]
     },
     {
       "id": "bilibili",
@@ -85,7 +153,18 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:3",
-      "earningsCall": "official-verbatim"
+      "segmentHistoryPeriods": 3,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "official-verbatim",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
+      "officialEarningsCallEntryPoints": [
+        "https://ir.bilibili.com/en/financial-information/quarterly-results/2026/",
+        "https://ir.bilibili.com/en/news-and-events/webcast-presentation/q1-2026-bilibili-inc-earnings-conference-call/",
+        "https://ir.bilibili.com/"
+      ]
     },
     {
       "id": "meituan",
@@ -96,7 +175,17 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:6",
-      "earningsCall": "official-media-only"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "official-media-only",
+      "earningsCallSourceStatus": "official-replay-found",
+      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "officialEarningsCallEntryPoints": [
+        "https://www.meituan.com/investor-relations",
+        "https://about.meituan.com/en/investor-relations"
+      ]
     },
     {
       "id": "meitu",
@@ -107,7 +196,18 @@
       "financialPeriod": "2025 FY",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:3",
-      "earningsCall": "official-media-only"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 0,
+      "expenseRatioPoints": 0,
+      "earningsCall": "official-media-only",
+      "earningsCallSourceStatus": "official-replay-found",
+      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "officialEarningsCallEntryPoints": [
+        "https://www.meitu.com/zh/investor",
+        "https://www.meitu.com/zh/report",
+        "https://corp.meitu.com/en/investor/"
+      ]
     },
     {
       "id": "zhihu",
@@ -118,7 +218,18 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:2",
-      "earningsCall": "official-media-only"
+      "segmentHistoryPeriods": 3,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "official-media-only",
+      "earningsCallSourceStatus": "official-replay-found",
+      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "officialEarningsCallEntryPoints": [
+        "https://ir.zhihu.com/en/news-events/",
+        "https://ir.zhihu.com/en/financials/quarterly-results/",
+        "https://ir.zhihu.com/"
+      ]
     },
     {
       "id": "trip",
@@ -129,7 +240,18 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:4",
-      "earningsCall": "official-media-only"
+      "segmentHistoryPeriods": 3,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "official-media-only",
+      "earningsCallSourceStatus": "official-replay-found",
+      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "officialEarningsCallEntryPoints": [
+        "https://investors.trip.com/news-events/webcasts-presentations/",
+        "https://investors.trip.com/financial-information/quarterly-results/",
+        "https://investors.trip.com/"
+      ]
     },
     {
       "id": "tencent",
@@ -140,7 +262,16 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:4",
-      "earningsCall": "official-non-verbatim"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "official-non-verbatim",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
+      "officialEarningsCallEntryPoints": [
+        "https://www.tencent.com/en-us/investors.html"
+      ]
     },
     {
       "id": "weibo",
@@ -151,7 +282,18 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:2",
-      "earningsCall": "missing"
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "missing",
+      "earningsCallSourceStatus": "official-discovery-empty",
+      "earningsCallNextAction": "从微博 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+      "officialEarningsCallEntryPoints": [
+        "https://ir.weibo.com/",
+        "https://ir.weibo.com/financial-information/quarterly-results",
+        "https://ir.weibo.com/news-events/webcasts-presentations"
+      ]
     },
     {
       "id": "meta",
@@ -161,8 +303,17 @@
       "parserStatus": "validated",
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
-      "segmentCoverage": "no",
-      "earningsCall": "official-verbatim"
+      "segmentCoverage": "yes:2",
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "available",
+      "operatingMarginPoints": 2,
+      "expenseRatioPoints": 2,
+      "earningsCall": "official-verbatim",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
+      "officialEarningsCallEntryPoints": [
+        "https://investor.fb.com/"
+      ]
     },
     {
       "id": "apple",
@@ -172,8 +323,17 @@
       "parserStatus": "validated",
       "financialPeriod": "2026 Q2",
       "financialCoverage": "official-published",
-      "segmentCoverage": "no",
-      "earningsCall": "transcript"
+      "segmentCoverage": "yes:5",
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "available",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "transcript",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
+      "officialEarningsCallEntryPoints": [
+        "https://investor.apple.com/"
+      ]
     },
     {
       "id": "microsoft",
@@ -183,8 +343,17 @@
       "parserStatus": "validated",
       "financialPeriod": "2026 Q3",
       "financialCoverage": "official-published",
-      "segmentCoverage": "no",
-      "earningsCall": "third-party"
+      "segmentCoverage": "yes:3",
+      "segmentHistoryPeriods": 2,
+      "marketReaction": "unavailable",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "third-party",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
+      "officialEarningsCallEntryPoints": [
+        "https://www.microsoft.com/en-us/investor"
+      ]
     },
     {
       "id": "netease",
@@ -195,7 +364,16 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:4",
-      "earningsCall": "missing"
+      "segmentHistoryPeriods": 3,
+      "marketReaction": "available",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "missing",
+      "earningsCallSourceStatus": "official-discovery-empty",
+      "earningsCallNextAction": "从网易 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+      "officialEarningsCallEntryPoints": [
+        "https://ir.netease.com/"
+      ]
     },
     {
       "id": "baidu",
@@ -206,7 +384,16 @@
       "financialPeriod": "2026 Q1",
       "financialCoverage": "official-published",
       "segmentCoverage": "yes:5",
-      "earningsCall": "missing"
+      "segmentHistoryPeriods": 3,
+      "marketReaction": "available",
+      "operatingMarginPoints": 3,
+      "expenseRatioPoints": 3,
+      "earningsCall": "missing",
+      "earningsCallSourceStatus": "official-discovery-empty",
+      "earningsCallNextAction": "从百度 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+      "officialEarningsCallEntryPoints": [
+        "https://ir.baidu.com/"
+      ]
     }
   ]
 }

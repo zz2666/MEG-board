@@ -1,6 +1,6 @@
 # Earnings Call 来源验证记录
 
-验证日期：2026-07-17。
+最近复核：2026-07-24（来源明细沿用 2026-07-17 逐项验证）。
 
 | 来源 | 实测结果 | 项目决策 |
 | --- | --- | --- |
@@ -73,6 +73,7 @@ Provider 失败会继续尝试后备来源。API Key 仅通过服务端环境变
 - 官方发现器现会解析阿里 SSR 页面中的 `QuarterlyData` manifest，后续不再依赖手工固化 URL。
 - 京东、快手、美团、美图、知乎、携程的官方回放页未发现可下载的 transcript、字幕或 presentation 文本，仍需 ASR。
 - 网易、百度官网在本轮网络环境连接失败，微博官网返回 Akamai 403；中文在线仅发现会前说明会公告；Aeromexico 未发现对应电话会。因此不把新闻稿或普通财报公告冒充电话会材料。
+- 2026-07-24 再次对 Aeromexico、中文在线、微博、网易、百度运行 discovery-only，仍未取得可入库材料；当前环境同时缺少可选 `EARNINGSCALL_API_KEY`、`REPORTIFY_API_TOKEN` 和 `ASR_API_KEY`。覆盖报告已将 5 家统一标为 `official-discovery-empty`，但只有已找到媒体直链的 6 家 `official-media-only` 适合进入 ASR。
 
 ### 中文在线、微博、网易、百度定向复核
 

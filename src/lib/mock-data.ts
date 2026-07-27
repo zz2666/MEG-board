@@ -30,6 +30,14 @@ export type MarketReaction = {
   currency?: string;
   provider?: string;
   methodology?: string;
+  eventSession?: "pre-market" | "intraday" | "post-market" | "date-only";
+  baselineVolume?: number;
+  reactionVolume?: number;
+  volumeChangePct?: number;
+  turnoverRate?: number;
+  benchmarkLabel?: string;
+  benchmarkChangePct?: number;
+  excessReturnPct?: number;
   status: "verified" | "estimated" | "unavailable";
   sourceUrl?: string;
 };
@@ -40,8 +48,8 @@ export type FinancialMetric = {
   value: number;
   displayValue: string;
   unit: string;
-  yoy: number;
-  qoq: number;
+  yoy: number | null;
+  qoq: number | null;
   source: string;
   sourceUrl?: string;
   rank: string;
@@ -55,6 +63,11 @@ export type QuarterPoint = {
   grossMargin: number;
   operatingMargin: number | null;
   expenseRatio: number | null;
+  reportDate?: string;
+  releaseDate?: string;
+  sourceUrl?: string;
+  sourceLabel?: string;
+  quickNote?: string;
 };
 
 export type Segment = {
@@ -62,12 +75,14 @@ export type Segment = {
   revenue: number;
   displayRevenue: string;
   share: number;
-  yoy: number;
-  qoq: number;
+  yoy: number | null;
+  qoq: number | null;
   margin?: number;
   driver: string;
   color: string;
   trend: number[];
+  trendPeriods?: string[];
+  trendBasis?: "reported" | "derived";
 };
 
 export type AiDevelopment = {

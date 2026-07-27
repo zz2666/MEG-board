@@ -682,6 +682,11 @@ select:focus-visible,
 
 .reaction-detail { display: flex; flex-wrap: wrap; gap: 5px; }
 .reaction-detail span { border: 0; background: transparent; padding: 0; color: rgba(255,255,255,.58); font-size: 10px; font-weight: 700; }
+.reaction-detail span + span::before { content: "·"; margin-right: 5px; }
+.reaction-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.reaction-metrics div { display: grid; min-width: 0; gap: 2px; border: 1px solid rgba(255,255,255,.12); border-radius: 7px; background: rgba(255,255,255,.06); padding: 7px; }
+.reaction-metrics small { overflow: hidden; color: rgba(255,255,255,.54); font-size: 9px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.reaction-metrics b { color: #fff; font-size: 13px; }
 
 .data-gap-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; border: 1px solid rgba(181,71,8,.18); border-radius: 13px; background: rgba(255,251,235,.7); padding: 11px 13px; }
 .data-gap-strip strong { font-size: 13px; }
@@ -1914,6 +1919,10 @@ select:focus-visible,
 .detail-reaction { display: grid; align-content: center; gap: 7px; border: 1px solid rgba(255,255,255,.16); border-radius: 16px; background: rgba(255,255,255,.08); padding: 18px; }
 .detail-reaction span, .detail-reaction small { color: rgba(255,255,255,.65); font-size: 12px; }
 .detail-reaction strong { font-size: 30px; }
+.detail-reaction-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 3px; }
+.detail-reaction-grid div { display: grid; gap: 2px; border-top: 1px solid rgba(255,255,255,.13); padding-top: 6px; }
+.detail-reaction-grid span { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.detail-reaction-grid b { font-size: 13px; }
 .detail-section { margin-bottom: 16px; border: 1px solid rgba(255,255,255,.72); border-radius: 18px; background: rgba(255,255,255,.64); padding: 17px; box-shadow: var(--shadow-soft); backdrop-filter: blur(18px); }
 .detail-section-title { justify-content: space-between; gap: 12px; margin-bottom: 13px; }
 .detail-section-title h2 { margin: 0; font-size: 20px; }
@@ -2045,6 +2054,16 @@ select:focus-visible,
   .workspace,
   .sidebar {
     padding: 14px;
+  }
+
+  .sidebar {
+    gap: 12px;
+  }
+
+  .sidebar > .search-box,
+  .sidebar-section,
+  .sidebar-summary {
+    display: none;
   }
 
   .company-list,

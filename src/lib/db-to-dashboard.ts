@@ -16,6 +16,7 @@ import type { AiDevelopment, Company, FinancialMetric as DashboardMetric, Quarte
 import { companies as fallbackCompanies } from "@/lib/mock-data";
 import { trackedCompanyConfigs } from "@/lib/sources/company-config";
 import { enrichCompanyDataAvailability } from "@/lib/data-availability";
+import { buildSegmentHistory } from "@/lib/segment-history";
 
 type ReportWithData = EarningsReport & {
   metrics: FinancialMetric[];
@@ -64,6 +65,12 @@ function numberValue(value: unknown) {
   return 0;
 }
 
+function nullableNumberValue(value: unknown) {
+  if (value === null || value === undefined) return null;
+  const parsed = numberValue(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function formatDate(date: Date | null | undefined) {
   if (!date) return "";
   return date.toISOString().slice(0, 10);
@@ -87,8 +94,8 @@ function buildDashboardMetric(metric: FinancialMetric, sourceUrl?: string | null
     value: isMonetaryUnit(metric.unit) ? toDashboardMonetaryValue(value, metric.unit) : value,
     displayValue: formatMetricDisplay(value, metric.unit),
     unit: metric.unit === "%" ? "%" : currencyFromUnit(metric.unit),
-    yoy: numberValue(metric.yoy),
-    qoq: numberValue(metric.qoq),
+    yoy: nullableNumberValue(metric.yoy),
+    qoq: nullableNumberValue(metric.qoq),
     source: metric.sourceAnchor ?? "Structured from official source document.",
     sourceUrl: sourceUrl ?? undefined,
     rank: meta.rank,
@@ -103,7 +110,11 @@ function buildQuarterPoint(report: ReportWithData, currencyUnit: string): Quarte
     numberValue(getMetric(report, "gross_margin")?.value) ||
     (revenue ? (grossProfit / revenue) * 100 : 0);
   const operatingMargin = numberValue(getMetric(report, "operating_margin")?.value);
-  const expenseRatio = numberValue(getMetric(report, "expense_ratio")?.value);
+  const explicitExpenseRatio = nullableNumberValue(getMetric(report, "expense_ratio")?.value);
+  const operatingProfit = nullableNumberValue(getMetric(report, "operating_profit")?.value);
+  const expenseRatio = explicitExpenseRatio ?? (
+    revenue && operatingProfit !== null ? ((grossProfit - operatingProfit) / revenue) * 100 : null
+  );
 
   const monetaryMultiplier = currencyUnit === "RMB bn" ? 10 : 1;
 
@@ -114,25 +125,51 @@ function buildQuarterPoint(report: ReportWithData, currencyUnit: string): Quarte
     netProfit: netProfit * monetaryMultiplier,
     grossMargin,
     operatingMargin: getMetric(report, "operating_margin") ? operatingMargin : null,
-    expenseRatio: getMetric(report, "expense_ratio") ? expenseRatio : null,
+    expenseRatio,
+    reportDate: formatDate(report.reportDate),
+    releaseDate: formatDate(report.releaseDate),
+    sourceUrl: report.sourceUrl ?? undefined,
+    sourceLabel: report.sourceUrl?.includes("sec.gov") ? "SEC filing" : "Official filing",
+    quickNote: report.quickNotes[0]?.headline,
   };
 }
 
-function buildSegments(report: ReportWithData): Segment[] {
+function buildSegments(report: ReportWithData, reports: ReportWithData[]): Segment[] {
   return report.segments.map((segment, index) => {
     const revenue = numberValue(segment.revenue);
     const revenueUnit = isMonetaryUnit(segment.revenueUnit) ? segment.revenueUnit : "RMB bn";
+    const dashboardRevenue = toDashboardMonetaryValue(revenue, revenueUnit);
+    const reported = reports.flatMap((historyReport) => {
+      const historicalSegment = historyReport.segments.find((item) => item.name === segment.name);
+      if (!historicalSegment?.revenue) return [];
+      const historicalUnit = isMonetaryUnit(historicalSegment.revenueUnit)
+        ? historicalSegment.revenueUnit
+        : revenueUnit;
+      return [{
+        periodLabel: historyReport.periodLabel,
+        revenue: toDashboardMonetaryValue(numberValue(historicalSegment.revenue), historicalUnit),
+      }];
+    });
+    const history = buildSegmentHistory({
+      currentPeriod: report.periodLabel,
+      currentRevenue: dashboardRevenue,
+      yoy: nullableNumberValue(segment.yoy),
+      qoq: nullableNumberValue(segment.qoq),
+      reported,
+    });
     return {
       name: segment.name,
-      revenue: toDashboardMonetaryValue(revenue, revenueUnit),
+      revenue: dashboardRevenue,
       displayRevenue: formatMetricDisplay(revenue, revenueUnit),
       share: numberValue(segment.share),
-      yoy: numberValue(segment.yoy),
-      qoq: numberValue(segment.qoq),
+      yoy: nullableNumberValue(segment.yoy),
+      qoq: nullableNumberValue(segment.qoq),
       margin: segment.grossMargin === null ? undefined : numberValue(segment.grossMargin),
       driver: segment.driver ?? "官方披露暂未抽取驱动描述。",
       color: segmentColors[index % segmentColors.length],
-      trend: [revenue * 10],
+      trend: history.values,
+      trendPeriods: history.periods,
+      trendBasis: history.basis,
     };
   });
 }
@@ -196,7 +233,7 @@ export function mapDbCompanyToDashboard(company: CompanyWithReports): Company | 
           "RMB bn",
       ),
     );
-  const segments = buildSegments(latest);
+  const segments = buildSegments(latest, sortedReports);
   const revenueMetric = metrics.find((metric) => metric.label === "总营收");
   return enrichCompanyDataAvailability({
     id: config?.id ?? company.id,
@@ -220,6 +257,14 @@ export function mapDbCompanyToDashboard(company: CompanyWithReports): Company | 
           currency: latest.marketReactionData.currency ?? undefined,
           provider: latest.marketReactionData.provider ?? undefined,
           methodology: latest.marketReactionData.methodology ?? undefined,
+          eventSession: (latest.marketReactionData.eventSession as "pre-market" | "intraday" | "post-market" | "date-only" | null) ?? undefined,
+          baselineVolume: nullableNumberValue(latest.marketReactionData.baselineVolume) ?? undefined,
+          reactionVolume: nullableNumberValue(latest.marketReactionData.reactionVolume) ?? undefined,
+          volumeChangePct: nullableNumberValue(latest.marketReactionData.volumeChangePct) ?? undefined,
+          turnoverRate: nullableNumberValue(latest.marketReactionData.turnoverRate) ?? undefined,
+          benchmarkLabel: latest.marketReactionData.benchmarkLabel ?? undefined,
+          benchmarkChangePct: nullableNumberValue(latest.marketReactionData.benchmarkChangePct) ?? undefined,
+          excessReturnPct: nullableNumberValue(latest.marketReactionData.excessReturnPct) ?? undefined,
           sourceUrl: latest.marketReactionData.sourceUrl ?? latest.sourceUrl ?? undefined,
         }
       : undefined,
