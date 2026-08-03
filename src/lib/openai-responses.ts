@@ -33,15 +33,41 @@ function outputText(payload: ResponsesApiResponse) {
   );
 }
 
-function parseJson<T>(text: string): T {
+export function parseStructuredJsonText<T>(text: string): T {
   const cleaned = text
     .replace(/^```json\s*/i, "")
     .replace(/^```\s*/i, "")
     .replace(/```$/i, "")
     .trim();
   const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  return JSON.parse(start >= 0 && end >= start ? cleaned.slice(start, end + 1) : cleaned) as T;
+  if (start < 0) return JSON.parse(cleaned) as T;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let index = start; index < cleaned.length; index += 1) {
+    const character = cleaned[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (character === "\\") {
+        escaped = true;
+      } else if (character === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (character === '"') {
+      inString = true;
+    } else if (character === "{") {
+      depth += 1;
+    } else if (character === "}") {
+      depth -= 1;
+      if (depth === 0) return JSON.parse(cleaned.slice(start, index + 1)) as T;
+    }
+  }
+
+  return JSON.parse(cleaned.slice(start)) as T;
 }
 
 export async function generateStructuredJson<T>(params: {
@@ -86,7 +112,7 @@ export async function generateStructuredJson<T>(params: {
     });
     const payload = (await response.json()) as ResponsesApiResponse;
     if (!response.ok) throw new Error(payload.error?.message ?? `LLM request failed: ${response.status}`);
-    return parseJson<T>(outputText(payload));
+    return parseStructuredJsonText<T>(outputText(payload));
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       throw new Error(`LLM request timed out after ${(params.timeoutMs ?? 120_000) / 1000} seconds`);

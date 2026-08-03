@@ -14,6 +14,24 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://www.aeromexico.com/investors",
       "https://www.aeromexico.com/inversionistas",
     ],
+    officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/jid2bv5a/"],
+    officialEarningsCallReplayMedia: [{
+      replayUrl: "https://edge.media-server.com/mmc/p/jid2bv5a/",
+      mediaUrl: "https://media.main.pro2.mas.media-server.com/5eadb8f3fd384ce2b27921b20d24fbd9/tvzukdqq_en_enc1_audio_part1.m3u8",
+      title: "Aeromexico Second Quarter 2026 Financial Results",
+      heldAt: "2026-07-14T15:00:00+00:00",
+    }],
+    earningsCallDisclosure: {
+      status: "official-media-only",
+      historySince: "2025 Q3",
+      evidenceUrls: [
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312525276200/d39921dex992.htm",
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312526052732/d89476dex991.htm",
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312526171463/d332308dex991.htm",
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312526302103/d112634dex991.htm",
+      ],
+      note: "SEC 6-K earnings exhibits publish a webcast link; current period is replay-only until ASR is run.",
+    },
     secCik: "0001561861",
     sourceProvider: "sec",
     parserProfile: "aeromexico-20f-2025",
@@ -103,6 +121,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://ir.jd.com/events/event-details/q1-2025-jdcom-inc-earnings-conference-call-0",
     ],
     officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/6d6okksj/"],
+    officialEarningsCallReplayMedia: [{
+      replayUrl: "https://edge.media-server.com/mmc/p/6d6okksj/",
+      mediaUrl: "https://media.main.pro2.mas.media-server.com/a27b9abb293d48cda1f1673203c4ba69/qomeu8n9_en_enc2_audio_part1.m3u8",
+      title: "Q1 2026 JD.Com Inc Earnings Conference Call",
+      heldAt: "2026-05-12T12:00:00+00:00",
+    }],
     secCik: "0001549802",
     hkexCode: "9618",
     sourceProvider: "sec",
@@ -121,6 +145,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     sourceProvider: "cninfo",
     parserProfile: "pdf-text-standard",
     cninfoOrgId: "9900023871",
+    earningsCallDisclosure: {
+      status: "not-published",
+      historySince: "2014",
+      evidenceUrls: ["https://static.cninfo.com.cn/finalpage/2026-05-07/1225282622.PDF"],
+      note: "CNINFO history contains annual online/results-meeting notices but no post-event activity record, transcript, or replay attachment.",
+    },
     earningsCallPeriod: "2026 Q1",
     filingKeywords: ["季度报告", "年度报告", "营业收入", "归属于上市公司股东的净利润"],
     knownReports: {
@@ -148,6 +178,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://ir.kuaishou.com/events/event-details/kuaishou-technology-first-quarter-2026-financial-results-conference-call",
     ],
     officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/zuzns632"],
+    officialEarningsCallReplayMedia: [{
+      replayUrl: "https://edge.media-server.com/mmc/p/zuzns632",
+      mediaUrl: "https://media.main.pro2.mas.media-server.com/3a27ffb1dec147eb90262d3cd6b57d2d/o3o739my_en_enc1_audio_part1.m3u8",
+      title: "Kuaishou Technology First Quarter 2026 Financial Results Conference Call",
+      heldAt: "2026-05-27T11:00:00+00:00",
+    }],
     hkexCode: "1024",
     sourceProvider: "hkex-ir",
     parserProfile: "pdf-text-standard",
@@ -179,7 +215,17 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "sec-companyfacts-us-tech",
     filingForms: ["10-Q"],
     filingKeywords: ["10-Q", "quarterly report"],
-    earningsCallPeriod: "2026 Q1",
+    earningsCallPeriod: "2026 Q2",
+    knownEarningsCalls: {
+      "2026Q2": {
+        periodLabel: "2026 Q2",
+        heldAt: "2026-07-22T13:30:00-07:00",
+        title: "Alphabet 2026 Q2 Earnings Call",
+        sourceUrl:
+          "https://abc.xyz/investor/events/event-details/2026/2026-Q2-Earnings-Call-2026-GgTAq7Is0z/default.aspx",
+        materialType: "transcript",
+      },
+    },
   },
   {
     id: "bilibili",
@@ -236,6 +282,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://about.meituan.com/en/investor-relations",
     ],
     officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/gu9tts8z"],
+    officialEarningsCallReplayMedia: [{
+      replayUrl: "https://edge.media-server.com/mmc/p/gu9tts8z",
+      mediaUrl: "https://media.main.pro2.mas.media-server.com/4de8e818727a49aebe9e3d34ec028579/g4tb9oyb_en_enc1_audio_part1.m3u8",
+      title: "Meituan First 2026 Earnings Conference Call",
+      heldAt: "2026-06-01T11:00:00+00:00",
+    }],
     hkexCode: "3690",
     sourceProvider: "hkex-ir",
     parserProfile: "pdf-text-standard",
@@ -296,6 +348,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://ir.zhihu.com/en/financials/quarterly-results/",
     ],
     officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/f7bed2yo/"],
+    officialEarningsCallReplayMedia: [{
+      replayUrl: "https://edge.media-server.com/mmc/p/f7bed2yo/",
+      mediaUrl: "https://media.main.pro2.mas.media-server.com/15a3d0f219694a979cf8baba1fd1073c/pan6sbtt_en_enc1_audio_part1.m3u8",
+      title: "Zhihu Inc. First Quarter 2026 Financial Results Conference Call",
+      heldAt: "2026-06-03T11:00:00+00:00",
+    }],
     secCik: "0001835724",
     hkexCode: "2390",
     sourceProvider: "sec",
@@ -328,6 +386,12 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://investors.trip.com/financial-information/quarterly-results/",
     ],
     officialEarningsCallReplayUrls: ["https://edge.media-server.com/mmc/p/up9dq6oz/"],
+    officialEarningsCallReplayMedia: [{
+      replayUrl: "https://edge.media-server.com/mmc/p/up9dq6oz/",
+      mediaUrl: "https://media.main.pro2.mas.media-server.com/37b375d816684fdaacb75fb7adfb13c1/ge5wo4h6_en_enc1_part1.m3u8",
+      title: "Trip.com Group 2026 Q1 Earnings Conference Call",
+      heldAt: "2026-06-25T00:00:00+00:00",
+    }],
     secCik: "0001269238",
     hkexCode: "9961",
     sourceProvider: "sec",
@@ -373,6 +437,17 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
       "https://ir.weibo.com/financial-information/quarterly-results",
       "https://ir.weibo.com/news-events/webcasts-presentations",
     ],
+    earningsCallDisclosure: {
+      status: "official-replay-confirmed-access-denied",
+      historySince: "2014 IPO",
+      evidenceUrls: [
+        "https://www.sec.gov/Archives/edgar/data/1595761/000119312514210710/d733345d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1595761/000110465918031881/a18-13196_1ex99d1.htm",
+        "https://www.sec.gov/Archives/edgar/data/1595761/000110465922062210/tm2215814d1_ex99-1.htm",
+        "https://www.sec.gov/Archives/edgar/data/1595761/000110465926067141/tm2615571d1_ex99-1.htm",
+      ],
+      note: "Quarterly calls, live webcast, and telephone replay are disclosed; current IR/CDN access is denied and no stable media URL is exposed.",
+    },
     secCik: "0001595761",
     hkexCode: "9898",
     sourceProvider: "sec",
@@ -441,6 +516,17 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "netease-q1-2026",
     filingKeywords: ["financial results", "unaudited financial results", "first quarter"],
     earningsCallPeriod: "2026 Q1",
+    earningsCallDisclosure: {
+      status: "official-replay-confirmed-upstream-timeout",
+      historySince: "2006 Q2",
+      evidenceUrls: [
+        "https://www.sec.gov/Archives/edgar/data/1110646/000119312506114276/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1110646/000119312506227432/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1110646/000119312509038037/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1110646/000110465926064764/tm2615053d1_ex99-1.htm",
+      ],
+      note: "SEC releases document teleconference, live webcast, telephone replay, and IR replay retention; current IR feed times out.",
+    },
     knownReports: {
       "2026Q1": {
         fiscalYear: 2026,
@@ -467,6 +553,17 @@ export const trackedCompanyConfigs: CompanySourceConfig[] = [
     parserProfile: "baidu-q1-2026",
     filingKeywords: ["financial results", "quarter", "unaudited"],
     earningsCallPeriod: "2026 Q1",
+    earningsCallDisclosure: {
+      status: "official-replay-confirmed-network-unreachable",
+      historySince: "2006 Q2",
+      evidenceUrls: [
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312506106844/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312506219843/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312507094780/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312526228123/d156481dex991.htm",
+      ],
+      note: "SEC releases document live/archived webcast and telephone replay; current IR/CDN is unreachable from this collector.",
+    },
     knownReports: {
       "2026Q1": {
         fiscalYear: 2026,

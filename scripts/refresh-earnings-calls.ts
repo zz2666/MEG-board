@@ -65,7 +65,7 @@ async function main() {
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const mediaOnly = /Official webcast found .* no ASR_API_KEY is configured/i.test(message);
+      const mediaOnly = /Official webcast found .* no ASR provider is configured/i.test(message);
       const status = mediaOnly ? "official-media-only" : "failed";
       counts[status] = (counts[status] ?? 0) + 1;
       console.log(

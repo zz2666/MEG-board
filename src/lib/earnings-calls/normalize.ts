@@ -2,6 +2,14 @@ import { createHash } from "node:crypto";
 import { parseFiscalPeriod } from "../period";
 import type { TranscriptRole, TranscriptSection, TranscriptTurn } from "./types";
 
+export function hasBrokenTranscriptStructure(
+  rawText: string,
+  turns: TranscriptTurn[],
+  materialType?: "transcript" | "prepared-remarks" | "audio-asr",
+) {
+  return materialType === "transcript" && rawText.length > 5_000 && turns.length < 4;
+}
+
 type AlphaVantageTurn = {
   speaker?: string;
   title?: string;
@@ -67,6 +75,8 @@ function withIds(turns: Omit<TranscriptTurn, "id">[]): TranscriptTurn[] {
 
 const qaTransition =
   /(?:(?:we (?:will|'ll)|you may) now|now (?:begin|open|move)|as a reminder)[^.]{0,120}(?:question|q\s*&\s*a)|(?:first|next|last) question|to ask a question|open (?:the )?lines? for questions/i;
+const futureQaNotice =
+  /(?:after|following)[^.]{0,120}(?:there (?:will|'ll) be|we (?:will|'ll))[^.]{0,80}(?:question|q\s*&\s*a)|(?:question|q\s*&\s*a)[^.]{0,80}will follow/i;
 
 /**
  * Rebuild section and role metadata from the conversation sequence. Official
@@ -79,9 +89,10 @@ export function standardizeTranscriptTurns(turns: TranscriptTurn[]): TranscriptT
 
   return turns.map((turn) => {
     const transitionIndex = turn.content.search(qaTransition);
+    const transitionDetected = transitionIndex >= 0 && !futureQaNotice.test(turn.content);
     const startsQa =
       turn.role === "analyst" ||
-      (transitionIndex >= 0 &&
+      (transitionDetected &&
         (turn.role === "operator" || transitionIndex < Math.min(500, turn.content.length * 0.35)));
     if (startsQa) section = "qa";
 
@@ -96,7 +107,7 @@ export function standardizeTranscriptTurns(turns: TranscriptTurn[]): TranscriptT
 
     const standardized = { ...turn, role, section };
     previousRole = role;
-    if (transitionIndex >= 0) section = "qa";
+    if (transitionDetected) section = "qa";
     return standardized;
   });
 }
@@ -127,6 +138,8 @@ export function normalizeAlphaVantageTranscript(items: AlphaVantageTurn[]): Tran
 }
 
 const speakerLine = /^([^:\n]{2,80})(?:\s+--\s+([^:\n]{2,100}))?:\s*(.*)$/;
+const commaTitleSpeakerLine =
+  /^([^,:\n]{2,80}),\s+((?:head|chief|ceo|cfo|coo|cto|svp|evp|vp|president|chair(?:man|woman)?|director|officer|investor relations)\b[^:\n]{0,160}):\s*(.*)$/i;
 const speakerHeading = /^([^\n-]{2,100})\s+-\s+(.{2,180})$/;
 
 function looksLikeSpeakerHeading(line: string) {
@@ -162,6 +175,22 @@ export function normalizePlainTranscript(rawText: string): TranscriptTurn[] {
     if (/^(questions? and answers?|question-and-answer session|q&a)$/i.test(line)) {
       flush();
       section = "qa";
+      continue;
+    }
+
+    const commaTitleMatch = line.match(commaTitleSpeakerLine);
+    if (commaTitleMatch) {
+      flush();
+      const speaker = cleanText(commaTitleMatch[1]);
+      const title = cleanText(commaTitleMatch[2]);
+      const role = roleFromTitle(speaker, title);
+      current = {
+        speaker,
+        title,
+        role,
+        section,
+        content: cleanText(commaTitleMatch[3] ?? ""),
+      };
       continue;
     }
 
@@ -211,6 +240,23 @@ export function normalizePlainTranscript(rawText: string): TranscriptTurn[] {
 
   flush();
   return standardizeTranscriptTurns(withIds(turns));
+}
+
+/** Preserve ASR request boundaries without pretending they are speaker turns. */
+export function normalizeAsrTranscript(rawText: string): TranscriptTurn[] {
+  const segments = rawText
+    .replace(/\r/g, "")
+    .split(/\n{2,}/)
+    .map(cleanText)
+    .filter(Boolean)
+    .map((content, index): TranscriptTurn => ({
+      id: `turn-${index + 1}`,
+      speaker: `ASR segment ${index + 1}`,
+      role: "unknown",
+      section: "prepared-remarks",
+      content,
+    }));
+  return standardizeTranscriptTurns(segments);
 }
 
 export function transcriptToRawText(turns: TranscriptTurn[]) {

@@ -1,8 +1,9 @@
 import { isIP } from "node:net";
+import { spawn } from "node:child_process";
 import { PDFParse } from "pdf-parse";
-import { htmlToText } from "@/lib/sources/sec";
 import type { CompanySourceConfig } from "@/lib/sources/types";
-import { discoverOfficialEarningsCall } from "./official-discovery";
+import { asrConfigured } from "./asr";
+import { discoverOfficialEarningsCall, readableHtmlText } from "./official-discovery";
 import {
   alphaVantageSymbol,
   normalizeAlphaVantageTranscript,
@@ -62,30 +63,102 @@ export async function extractTranscriptBytes(bytes: Buffer, fileName: string, co
     contentType.includes("pdf") || lowerName.endsWith(".pdf")
       ? await pdfText(bytes)
       : contentType.includes("html") || lowerName.endsWith(".html") || lowerName.endsWith(".htm")
-        ? htmlToText(bytes.toString("utf8"))
+        ? readableHtmlText(bytes.toString("utf8"))
         : bytes.toString("utf8");
   return text.replace(/\r/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+function fetchTranscriptWithCurl(url: URL) {
+  return new Promise<string>((resolve, reject) => {
+    const timeoutSeconds = String(Math.ceil(OFFICIAL_SOURCE_TIMEOUT_MS / 1000));
+    const child = spawn(
+      "curl",
+      [
+        "-L",
+        "--fail",
+        "--silent",
+        "--show-error",
+        "--http1.1",
+        "--retry",
+        "2",
+        "--retry-all-errors",
+        "--connect-timeout",
+        "12",
+        "--max-time",
+        timeoutSeconds,
+        "-A",
+        USER_AGENT,
+        url.toString(),
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const stdout: Buffer[] = [];
+    const stderr: Buffer[] = [];
+    let byteLength = 0;
+    let oversized = false;
+    child.stdout.on("data", (chunk: Buffer) => {
+      byteLength += chunk.byteLength;
+      if (byteLength > MAX_SOURCE_BYTES) {
+        oversized = true;
+        child.kill("SIGKILL");
+        return;
+      }
+      stdout.push(chunk);
+    });
+    child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+    child.on("error", reject);
+    child.on("close", async (code) => {
+      if (oversized) {
+        reject(new Error("Transcript source exceeds 10 MB"));
+        return;
+      }
+      if (code !== 0) {
+        reject(new Error(Buffer.concat(stderr).toString("utf8").trim() || `curl exited with ${code}`));
+        return;
+      }
+      try {
+        const bytes = Buffer.concat(stdout);
+        const contentType = bytes.subarray(0, 4).toString("utf8") === "%PDF" ? "application/pdf" : "text/html";
+        resolve(await extractTranscriptBytes(bytes, url.pathname, contentType));
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
+}
+
 export async function fetchTranscriptUrl(sourceUrl: string) {
   const url = assertPublicHttpsUrl(sourceUrl);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), OFFICIAL_SOURCE_TIMEOUT_MS);
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), OFFICIAL_SOURCE_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml,application/pdf,text/plain" },
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error(`Transcript source returned HTTP ${response.status}`);
+      const declaredLength = Number(response.headers.get("content-length") ?? "0");
+      if (declaredLength > MAX_SOURCE_BYTES) throw new Error("Transcript source exceeds 10 MB");
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (bytes.byteLength > MAX_SOURCE_BYTES) throw new Error("Transcript source exceeds 10 MB");
+      const contentType = response.headers.get("content-type") ?? "";
+      return extractTranscriptBytes(bytes, url.pathname, contentType);
+    } catch (error) {
+      lastError = error;
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** (attempt - 1)));
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
   try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml,application/pdf,text/plain" },
-      cache: "no-store",
-    });
-    if (!response.ok) throw new Error(`Transcript source returned HTTP ${response.status}`);
-    const declaredLength = Number(response.headers.get("content-length") ?? "0");
-    if (declaredLength > MAX_SOURCE_BYTES) throw new Error("Transcript source exceeds 10 MB");
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.byteLength > MAX_SOURCE_BYTES) throw new Error("Transcript source exceeds 10 MB");
-    const contentType = response.headers.get("content-type") ?? "";
-    return extractTranscriptBytes(bytes, url.pathname, contentType);
-  } finally {
-    clearTimeout(timeout);
+    return await fetchTranscriptWithCurl(url);
+  } catch (curlError) {
+    const fetchReason = lastError instanceof Error ? lastError.message : "Transcript source fetch failed";
+    const curlReason = curlError instanceof Error ? curlError.message : "curl fallback failed";
+    throw new Error(`${fetchReason}; curl fallback failed: ${curlReason}`);
   }
 }
 
@@ -435,7 +508,7 @@ export async function discoverAndFetchEarningsCall(
   const missingProviders = [
     !process.env.EARNINGSCALL_API_KEY?.trim() ? "EARNINGSCALL_API_KEY" : "",
     !process.env.REPORTIFY_API_TOKEN?.trim() ? "REPORTIFY_API_TOKEN" : "",
-    !process.env.ASR_API_KEY?.trim() ? "ASR_API_KEY" : "",
+    !asrConfigured() ? "ASR provider" : "",
   ].filter(Boolean);
   const credentials = missingProviders.length
     ? ` Missing optional fallback credentials: ${missingProviders.join(", ")}.`

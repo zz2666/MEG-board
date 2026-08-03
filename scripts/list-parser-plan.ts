@@ -94,11 +94,21 @@ async function main() {
         ? "material-published"
         : mediaOnly
           ? "official-replay-found"
-          : "official-discovery-empty",
+          : company.earningsCallDisclosure?.status ?? "official-discovery-empty",
+      ...(company.earningsCallDisclosure
+        ? {
+            earningsCallDisclosureHistorySince: company.earningsCallDisclosure.historySince ?? null,
+            earningsCallDisclosureEvidenceUrls: company.earningsCallDisclosure.evidenceUrls ?? [],
+          }
+        : {}),
       earningsCallNextAction: call
         ? "none"
         : mediaOnly
-          ? "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。"
+          ? "配置 ASR PCM 接口后重新运行 refresh:calls；若回放页要求登录，还需提供授权媒体直链或 PCM 文件。"
+          : company.earningsCallDisclosure?.status === "not-published"
+            ? "不把会前通知当作电话会材料；如需入库只能补充公司授权的会后纪要、回放或人工材料。"
+            : company.earningsCallDisclosure
+              ? "当前已确认公司历史上有电话会/归档回放；需从可用网络出口或授权第三方取得媒体/文字稿后再导入。"
           : missingCallNextActions[company.id] ?? "补充官方来源、授权第三方逐字稿或人工导入材料。",
       officialEarningsCallEntryPoints: officialEntryPoints,
     };

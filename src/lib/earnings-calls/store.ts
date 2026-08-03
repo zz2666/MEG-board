@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getCompanyConfig } from "@/lib/sources/company-config";
-import { readEarningsCallSnapshot, upsertEarningsCallSnapshot } from "./snapshot";
+import { readEarningsCallSnapshot, shouldReplaceEarningsCall, upsertEarningsCallSnapshot } from "./snapshot";
 import type {
   EarningsCallNoteData,
   EarningsCallRecord,
@@ -286,10 +286,11 @@ async function saveToDb(record: EarningsCallRecord) {
 }
 
 export async function saveEarningsCall(record: EarningsCallRecord) {
+  const existing = await getLatestEarningsCall(record.companyId, record.periodLabel);
+  if (existing && !shouldReplaceEarningsCall(existing, record)) return existing;
   if (shouldUseDatabase()) {
     const id = await saveToDb(record);
     return { ...record, id };
   }
-  await upsertEarningsCallSnapshot(record);
-  return record;
+  return upsertEarningsCallSnapshot(record);
 }

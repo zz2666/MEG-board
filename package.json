@@ -22,12 +22,15 @@
     "refresh:earnings": "tsx -r tsconfig-paths/register scripts/refresh-earnings.ts",
     "refresh:check": "npm run refresh:earnings -- --all --no-persist --no-snapshot --check-latest",
     "refresh:calls": "tsx -r tsconfig-paths/register scripts/refresh-earnings-calls.ts",
-    "analyze:calls": "tsx -r tsconfig-paths/register scripts/analyze-earnings-calls.ts"
+    "analyze:calls": "tsx -r tsconfig-paths/register scripts/analyze-earnings-calls.ts",
+    "asr:prepare": "tsx -r tsconfig-paths/register scripts/prepare-earnings-call-audio.ts",
+    "asr:transcribe": "tsx -r tsconfig-paths/register scripts/transcribe-pcm.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
     "dotenv": "^17.4.2",
+    "ffmpeg-static": "^5.3.0",
     "lucide-react": "^1.23.0",
     "next": "16.2.10",
     "pdf-parse": "^2.4.5",

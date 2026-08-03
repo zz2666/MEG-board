@@ -94,8 +94,17 @@ const headlineSchema = {
 };
 
 function cleanHeadline(value: string) {
+  return cleanGeneratedText(value);
+}
+
+export function cleanGeneratedText(value: string) {
   return value
-    .replace(/[（(\[]\s*turn-[^)\]\n]+[）)\]]\s*$/i, "")
+    .replace(
+      /\s*[（(\[]\s*turn-\d+(?:-part-\d+)?(?:\s*[,，、]\s*turn-\d+(?:-part-\d+)?)*\s*[）)\]]/gi,
+      "",
+    )
+    .replace(/\s*\bturn-\d+(?:-part-\d+)?\b/gi, "")
+    .replace(/[（(\[]\s*[）)\]]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -229,22 +238,43 @@ function citationIds(turnIds: string[]) {
 function validatePartial(note: PartialNote, allowed: Set<string>): PartialNote {
   const insights = (items: CitedInsight[]) =>
     items
-      .map((item) => ({ ...item, turnIds: validTurnIds(item.turnIds, allowed) }))
+      .map((item) => ({
+        ...item,
+        text: cleanGeneratedText(item.text),
+        turnIds: validTurnIds(item.turnIds, allowed),
+      }))
       .filter((item) => item.text.trim() && item.turnIds.length);
   return {
-    headline: note.headline.trim(),
+    headline: cleanHeadline(note.headline),
     managementHighlights: insights(note.managementHighlights),
     financialKpis: (note.financialKpis ?? [])
-      .map((item: EarningsCallKpi) => ({ ...item, turnIds: validTurnIds(item.turnIds, allowed) }))
+      .map((item: EarningsCallKpi) => ({
+        ...item,
+        label: cleanGeneratedText(item.label),
+        value: cleanGeneratedText(item.value),
+        context: cleanGeneratedText(item.context),
+        turnIds: validTurnIds(item.turnIds, allowed),
+      }))
       .filter((item: EarningsCallKpi) => item.label.trim() && item.value.trim() && item.context.trim() && item.turnIds.length),
     strategicTopics: (note.strategicTopics ?? [])
-      .map((item: EarningsCallTopic) => ({ ...item, turnIds: validTurnIds(item.turnIds, allowed) }))
+      .map((item: EarningsCallTopic) => ({
+        ...item,
+        topic: cleanGeneratedText(item.topic),
+        takeaway: cleanGeneratedText(item.takeaway),
+        turnIds: validTurnIds(item.turnIds, allowed),
+      }))
       .filter((item: EarningsCallTopic) => item.topic.trim() && item.takeaway.trim() && item.turnIds.length),
     guidance: insights(note.guidance),
     risks: insights(note.risks ?? []),
     capitalAllocation: insights(note.capitalAllocation ?? []),
     qaHighlights: note.qaHighlights
-      .map((item) => ({ ...item, turnIds: validTurnIds(item.turnIds, allowed) }))
+      .map((item) => ({
+        ...item,
+        analyst: cleanGeneratedText(item.analyst),
+        question: cleanGeneratedText(item.question),
+        answer: cleanGeneratedText(item.answer),
+        turnIds: validTurnIds(item.turnIds, allowed),
+      }))
       .filter((item) => item.question.trim() && item.answer.trim() && item.turnIds.length >= 2),
     watchItems: insights(note.watchItems),
   };
@@ -296,7 +326,16 @@ export async function summarizeEarningsCall(params: {
     partials.push(validatePartial(result, new Set(chunk.map((turn) => turn.id))));
   }
 
-  const headline = partials.find((item) => item.headline)?.headline;
+  const partialScore = (item: PartialNote) =>
+    item.managementHighlights.length * 2 +
+    (item.financialKpis?.length ?? 0) * 3 +
+    (item.strategicTopics?.length ?? 0) * 2 +
+    item.guidance.length * 2 +
+    (item.risks?.length ?? 0) +
+    (item.capitalAllocation?.length ?? 0) +
+    item.qaHighlights.length * 3 +
+    item.watchItems.length;
+  const headline = [...partials].sort((first, second) => partialScore(second) - partialScore(first))[0]?.headline;
   if (!headline) throw new Error("LLM earnings call response did not contain a headline");
   const managementHighlights = uniqueBy(
     partials.flatMap((item) => item.managementHighlights),

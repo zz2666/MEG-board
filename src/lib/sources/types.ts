@@ -1,5 +1,12 @@
 export type SourceProvider = "sec" | "hkex-ir" | "company-ir" | "cninfo";
 
+export type EarningsCallDisclosureStatus =
+  | "official-media-only"
+  | "not-published"
+  | "official-replay-confirmed-access-denied"
+  | "official-replay-confirmed-upstream-timeout"
+  | "official-replay-confirmed-network-unreachable";
+
 export type ParserProfile =
   | "netease-q1-2026"
   | "baidu-q1-2026"
@@ -29,6 +36,20 @@ export type CompanySourceConfig = {
   officialEarningsCallSeeds?: string[];
   /** Verified official replay URLs for the default earnings-call period. */
   officialEarningsCallReplayUrls?: string[];
+  /** Last verified media metadata for replay players that may be intermittently unavailable. */
+  officialEarningsCallReplayMedia?: Array<{
+    replayUrl: string;
+    mediaUrl: string;
+    title?: string;
+    heldAt?: string;
+  }>;
+  /** Historical disclosure result when the company publishes a call but no transcript is currently importable. */
+  earningsCallDisclosure?: {
+    status: EarningsCallDisclosureStatus;
+    historySince?: string;
+    evidenceUrls?: string[];
+    note?: string;
+  };
   sourceProvider: SourceProvider;
   parserProfile?: ParserProfile;
   filingForms?: string[];

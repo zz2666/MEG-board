@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { prisma } from "@/lib/db";
-import { standardizeTranscriptTurns } from "@/lib/earnings-calls/normalize";
+import { hasBrokenTranscriptStructure, standardizeTranscriptTurns } from "@/lib/earnings-calls/normalize";
 import { readEarningsCallSnapshot } from "@/lib/earnings-calls/snapshot";
 import { saveEarningsCall } from "@/lib/earnings-calls/store";
 import { generateEarningsCallHeadline, summarizeEarningsCall } from "@/lib/earnings-calls/summary";
@@ -57,11 +57,16 @@ async function main() {
         materialType: call.source.materialType,
       });
       if (!usedLlm) throw new Error("OPENAI_API_KEY is not configured");
+      const missingExpectedQa = transcript.some((turn) => turn.section === "qa" && turn.role === "analyst") && !note.qaHighlights.length;
+      const brokenTranscriptStructure = hasBrokenTranscriptStructure(call.rawText, transcript, call.source.materialType);
       await saveEarningsCall({
         ...call,
         transcript,
         note,
-        status: call.source.verification === "machine-generated-pending-review" ? "needs-review" : "published",
+        status:
+          call.source.verification === "machine-generated-pending-review" || missingExpectedQa || brokenTranscriptStructure
+            ? "needs-review"
+            : "published",
         updatedAt: new Date().toISOString(),
       });
       summary.published += 1;
@@ -69,7 +74,7 @@ async function main() {
         JSON.stringify({
           companyId: call.companyId,
           periodLabel: call.periodLabel,
-          status: "published",
+          status: missingExpectedQa || brokenTranscriptStructure ? "needs-review" : "published",
           model: note.model,
           promptVersion: note.promptVersion,
           managementHighlights: note.managementHighlights.length,

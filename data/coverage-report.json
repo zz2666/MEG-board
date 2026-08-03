@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-07-27T01:48:05.998Z",
+  "generatedAt": "2026-07-31T06:10:50.123Z",
   "summary": {
     "total": 18,
     "officialPublished": 18,
     "thirdPartyFallback": 0,
     "parserValidated": 18,
     "parserRegisteredUnverified": 0,
-    "earningsCallPublished": 7,
-    "earningsCallMediaOnly": 6,
-    "earningsCallMissing": 5,
+    "earningsCallPublished": 14,
+    "earningsCallMediaOnly": 0,
+    "earningsCallMissing": 4,
     "segmentPublished": 18,
     "segmentMultiPeriod": 17,
     "marketReactionPublished": 5,
@@ -29,9 +29,16 @@
       "marketReaction": "unavailable",
       "operatingMarginPoints": 3,
       "expenseRatioPoints": 0,
-      "earningsCall": "missing",
-      "earningsCallSourceStatus": "official-discovery-empty",
-      "earningsCallNextAction": "向 Aeromexico IR 获取当期电话会录音或逐字稿，或接入有授权的第三方来源；也可人工导入材料。",
+      "earningsCall": "machine-generated-pending-review",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallDisclosureHistorySince": "2025 Q3",
+      "earningsCallDisclosureEvidenceUrls": [
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312525276200/d39921dex992.htm",
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312526052732/d89476dex991.htm",
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312526171463/d332308dex991.htm",
+        "https://www.sec.gov/Archives/edgar/data/1561861/000119312526302103/d112634dex991.htm"
+      ],
+      "earningsCallNextAction": "none",
       "officialEarningsCallEntryPoints": [
         "https://www.aeromexico.com/investors",
         "https://www.aeromexico.com/inversionistas",
@@ -72,9 +79,9 @@
       "marketReaction": "unavailable",
       "operatingMarginPoints": 2,
       "expenseRatioPoints": 2,
-      "earningsCall": "official-media-only",
-      "earningsCallSourceStatus": "official-replay-found",
-      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "earningsCall": "machine-generated-pending-review",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
       "officialEarningsCallEntryPoints": [
         "https://ir.jd.com/presentations",
         "https://ir.jd.com/quarterly-results",
@@ -96,8 +103,12 @@
       "operatingMarginPoints": 2,
       "expenseRatioPoints": 2,
       "earningsCall": "missing",
-      "earningsCallSourceStatus": "official-discovery-empty",
-      "earningsCallNextAction": "继续在巨潮资讯检索业绩说明会/投资者关系活动记录；没有公开材料时需要公司授权来源或人工补录。",
+      "earningsCallSourceStatus": "not-published",
+      "earningsCallDisclosureHistorySince": "2014",
+      "earningsCallDisclosureEvidenceUrls": [
+        "https://static.cninfo.com.cn/finalpage/2026-05-07/1225282622.PDF"
+      ],
+      "earningsCallNextAction": "不把会前通知当作电话会材料；如需入库只能补充公司授权的会后纪要、回放或人工材料。",
       "officialEarningsCallEntryPoints": [
         "https://www.cninfo.com.cn/"
       ]
@@ -115,9 +126,9 @@
       "marketReaction": "unavailable",
       "operatingMarginPoints": 2,
       "expenseRatioPoints": 2,
-      "earningsCall": "official-media-only",
-      "earningsCallSourceStatus": "official-replay-found",
-      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "earningsCall": "machine-generated-pending-review",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
       "officialEarningsCallEntryPoints": [
         "https://ir.kuaishou.com/news-events/events-presentations",
         "https://ir.kuaishou.com/events/event-details/kuaishou-technology-first-quarter-2026-financial-results-conference-call",
@@ -179,9 +190,9 @@
       "marketReaction": "unavailable",
       "operatingMarginPoints": 2,
       "expenseRatioPoints": 2,
-      "earningsCall": "official-media-only",
-      "earningsCallSourceStatus": "official-replay-found",
-      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "earningsCall": "machine-generated-pending-review",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
       "officialEarningsCallEntryPoints": [
         "https://www.meituan.com/investor-relations",
         "https://about.meituan.com/en/investor-relations"
@@ -200,9 +211,9 @@
       "marketReaction": "unavailable",
       "operatingMarginPoints": 0,
       "expenseRatioPoints": 0,
-      "earningsCall": "official-media-only",
-      "earningsCallSourceStatus": "official-replay-found",
-      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "earningsCall": "machine-generated-pending-review",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
       "officialEarningsCallEntryPoints": [
         "https://www.meitu.com/zh/investor",
         "https://www.meitu.com/zh/report",
@@ -222,9 +233,9 @@
       "marketReaction": "unavailable",
       "operatingMarginPoints": 3,
       "expenseRatioPoints": 3,
-      "earningsCall": "official-media-only",
-      "earningsCallSourceStatus": "official-replay-found",
-      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "earningsCall": "machine-generated-pending-review",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
       "officialEarningsCallEntryPoints": [
         "https://ir.zhihu.com/en/news-events/",
         "https://ir.zhihu.com/en/financials/quarterly-results/",
@@ -244,9 +255,9 @@
       "marketReaction": "unavailable",
       "operatingMarginPoints": 3,
       "expenseRatioPoints": 3,
-      "earningsCall": "official-media-only",
-      "earningsCallSourceStatus": "official-replay-found",
-      "earningsCallNextAction": "配置 ASR_API_KEY 后重新运行 refresh:calls，将官方回放转写并人工校验。",
+      "earningsCall": "machine-generated-pending-review",
+      "earningsCallSourceStatus": "material-published",
+      "earningsCallNextAction": "none",
       "officialEarningsCallEntryPoints": [
         "https://investors.trip.com/news-events/webcasts-presentations/",
         "https://investors.trip.com/financial-information/quarterly-results/",
@@ -287,8 +298,15 @@
       "operatingMarginPoints": 2,
       "expenseRatioPoints": 2,
       "earningsCall": "missing",
-      "earningsCallSourceStatus": "official-discovery-empty",
-      "earningsCallNextAction": "从微博 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+      "earningsCallSourceStatus": "official-replay-confirmed-access-denied",
+      "earningsCallDisclosureHistorySince": "2014 IPO",
+      "earningsCallDisclosureEvidenceUrls": [
+        "https://www.sec.gov/Archives/edgar/data/1595761/000119312514210710/d733345d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1595761/000110465918031881/a18-13196_1ex99d1.htm",
+        "https://www.sec.gov/Archives/edgar/data/1595761/000110465922062210/tm2215814d1_ex99-1.htm",
+        "https://www.sec.gov/Archives/edgar/data/1595761/000110465926067141/tm2615571d1_ex99-1.htm"
+      ],
+      "earningsCallNextAction": "当前已确认公司历史上有电话会/归档回放；需从可用网络出口或授权第三方取得媒体/文字稿后再导入。",
       "officialEarningsCallEntryPoints": [
         "https://ir.weibo.com/",
         "https://ir.weibo.com/financial-information/quarterly-results",
@@ -369,8 +387,15 @@
       "operatingMarginPoints": 3,
       "expenseRatioPoints": 3,
       "earningsCall": "missing",
-      "earningsCallSourceStatus": "official-discovery-empty",
-      "earningsCallNextAction": "从网易 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+      "earningsCallSourceStatus": "official-replay-confirmed-upstream-timeout",
+      "earningsCallDisclosureHistorySince": "2006 Q2",
+      "earningsCallDisclosureEvidenceUrls": [
+        "https://www.sec.gov/Archives/edgar/data/1110646/000119312506114276/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1110646/000119312506227432/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1110646/000119312509038037/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1110646/000110465926064764/tm2615053d1_ex99-1.htm"
+      ],
+      "earningsCallNextAction": "当前已确认公司历史上有电话会/归档回放；需从可用网络出口或授权第三方取得媒体/文字稿后再导入。",
       "officialEarningsCallEntryPoints": [
         "https://ir.netease.com/"
       ]
@@ -389,8 +414,15 @@
       "operatingMarginPoints": 3,
       "expenseRatioPoints": 3,
       "earningsCall": "missing",
-      "earningsCallSourceStatus": "official-discovery-empty",
-      "earningsCallNextAction": "从百度 IR 或其活动 CDN 获取当期材料；无法公开访问时改用授权第三方或人工补录。",
+      "earningsCallSourceStatus": "official-replay-confirmed-network-unreachable",
+      "earningsCallDisclosureHistorySince": "2006 Q2",
+      "earningsCallDisclosureEvidenceUrls": [
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312506106844/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312506219843/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312507094780/d6k.htm",
+        "https://www.sec.gov/Archives/edgar/data/1329099/000119312526228123/d156481dex991.htm"
+      ],
+      "earningsCallNextAction": "当前已确认公司历史上有电话会/归档回放；需从可用网络出口或授权第三方取得媒体/文字稿后再导入。",
       "officialEarningsCallEntryPoints": [
         "https://ir.baidu.com/"
       ]

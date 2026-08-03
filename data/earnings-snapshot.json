@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-07-24T14:38:25.578Z",
+  "generatedAt": "2026-07-27T08:10:43.182Z",
   "provenance": {
     "mode": "snapshot",
-    "note": "Snapshot merges refreshed official parsers, AkShare/EastMoney history, and previously verified same-period market reactions without carrying reactions across fiscal periods.",
+    "note": "Snapshot updated by manual earnings refresh.",
     "sourceUrls": [
       "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=AERO&type=web&color=w#/cwfx/zyzb",
       "https://www.sec.gov/Archives/edgar/data/1577552/000110465926060224/tm2614494d1_ex99-1.htm",
@@ -21,10 +21,310 @@
       "https://www.sec.gov/Archives/edgar/data/320193/000032019326000013/aapl-20260328.htm",
       "https://www.sec.gov/Archives/edgar/data/789019/000119312526191507/msft-20260331.htm",
       "https://www.sec.gov/Archives/edgar/data/1110646/000110465926064764/tm2615053d1_ex99-1.htm",
-      "https://www.sec.gov/Archives/edgar/data/1329099/000119312526228123/d156481dex991.htm"
+      "https://www.sec.gov/Archives/edgar/data/1329099/000119312526228123/d156481dex991.htm",
+      "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
     ]
   },
   "companies": [
+    {
+      "id": "alphabet",
+      "name": "Alphabet",
+      "ticker": "GOOGL / GOOG",
+      "market": "US",
+      "industry": "搜索、广告、云与 AI 基础设施",
+      "fiscalPeriod": "2026 Q2",
+      "reportDate": "2026-07-23",
+      "shareReaction": "行情反应待接入实时行情源校验。",
+      "marketReaction": {
+        "status": "unavailable",
+        "provider": "未接入",
+        "methodology": "等待可靠公告时间和历史日线行情。",
+        "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+      },
+      "status": "已发布",
+      "aiTag": "早期产品化",
+      "dataQuality": "SEC verified",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+      "sourceLabel": "SEC filing snapshot",
+      "verifiedAt": "2026-07-27T08:10:43.177Z",
+      "coverage": {
+        "periodKey": "2026Q2",
+        "financials": "official-published",
+        "parser": "validated",
+        "sourceProvider": "sec",
+        "parserProfile": "sec-companyfacts-us-tech",
+        "lastCheckedAt": "2026-07-27T08:10:43.177Z"
+      },
+      "quickNote": "Alphabet 2026 Q2 总营收 USD119.8bn，YoY 24.2%，归母净利润 USD112.19bn；后续重点观察核心业务增长和 AI 商业化兑现。",
+      "highlights": [
+        "总营收 USD119.8bn，YoY 24.2%，QoQ 9%。",
+        "毛利率 61.6%，归母净利润 YoY 297.9%。",
+        "Google Services 收入 USD94.54bn，占比 78.9%。"
+      ],
+      "risks": [
+        "Other Bets YoY 2.4%，是本期需要跟踪的业务分部。",
+        "市场反应和一致预期差异尚未接入实时行情源。",
+        "AI 收入贡献仅采用官方披露口径，未披露部分不做推断。"
+      ],
+      "metrics": [
+        {
+          "label": "总营收",
+          "shortLabel": "Revenue",
+          "value": 119.796,
+          "displayValue": "$119.8bn",
+          "unit": "USD",
+          "yoy": 24.2,
+          "qoq": 9,
+          "source": "SEC CompanyFacts us-gaap:Revenues frame=CY2026Q2; 2026-04-01 to 2026-06-30; filed 2026-07-23.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "rank": "官方披露"
+        },
+        {
+          "label": "毛利润",
+          "shortLabel": "Gross Profit",
+          "value": 73.853,
+          "displayValue": "$73.9bn",
+          "unit": "USD",
+          "yoy": 28.7,
+          "qoq": 7.6,
+          "source": "Derived from SEC CompanyFacts revenue less cost of revenue.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "rank": "官方披露"
+        },
+        {
+          "label": "毛利率",
+          "shortLabel": "Gross Margin",
+          "value": 61.6,
+          "displayValue": "61.6%",
+          "unit": "%",
+          "yoy": 2.1,
+          "qoq": -0.8,
+          "source": "Derived from SEC CompanyFacts gross profit divided by revenue.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "rank": "衍生指标"
+        },
+        {
+          "label": "营业利润",
+          "shortLabel": "Operating Profit",
+          "value": 40.77,
+          "displayValue": "$40.8bn",
+          "unit": "USD",
+          "yoy": 30.4,
+          "qoq": 2.7,
+          "source": "SEC CompanyFacts us-gaap:OperatingIncomeLoss frame=CY2026Q2; 2026-04-01 to 2026-06-30; filed 2026-07-23.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "rank": "官方披露"
+        },
+        {
+          "label": "营业利润率",
+          "shortLabel": "Operating Margin",
+          "value": 34,
+          "displayValue": "34.0%",
+          "unit": "%",
+          "yoy": 1.6,
+          "qoq": -2.1,
+          "source": "Derived from SEC CompanyFacts operating profit divided by revenue.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "rank": "衍生指标"
+        },
+        {
+          "label": "归母净利润",
+          "shortLabel": "Net Income",
+          "value": 112.193,
+          "displayValue": "$112.2bn",
+          "unit": "USD",
+          "yoy": 297.9,
+          "qoq": 79.3,
+          "source": "SEC CompanyFacts us-gaap:NetIncomeLoss frame=CY2026Q2; 2026-04-01 to 2026-06-30; filed 2026-07-23.",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "rank": "官方披露"
+        }
+      ],
+      "quarters": [
+        {
+          "period": "24Q3",
+          "revenue": 88.3,
+          "grossProfit": 51.8,
+          "netProfit": 26.3,
+          "grossMargin": 58.7,
+          "operatingMargin": null,
+          "expenseRatio": null,
+          "reportDate": "2024-09-30",
+          "releaseDate": "2025-10-30",
+          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
+          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
+        },
+        {
+          "period": "24Q4",
+          "revenue": 96.5,
+          "grossProfit": 55.9,
+          "netProfit": 26.5,
+          "grossMargin": 57.9,
+          "operatingMargin": null,
+          "expenseRatio": null,
+          "reportDate": "2024-12-31",
+          "releaseDate": "2026-02-04",
+          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
+          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
+        },
+        {
+          "period": "25Q1",
+          "revenue": 90.2,
+          "grossProfit": 53.9,
+          "netProfit": 34.5,
+          "grossMargin": 59.7,
+          "operatingMargin": null,
+          "expenseRatio": null,
+          "reportDate": "2025-03-31",
+          "releaseDate": "2026-04-30",
+          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
+          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
+        },
+        {
+          "period": "25Q2",
+          "revenue": 96.4,
+          "grossProfit": 57.4,
+          "netProfit": 28.2,
+          "grossMargin": 59.5,
+          "operatingMargin": 32.4,
+          "expenseRatio": 27.1,
+          "reportDate": "2025-06-30",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "sourceLabel": "SEC filing snapshot · comparative"
+        },
+        {
+          "period": "25Q3",
+          "revenue": 102.3,
+          "grossProfit": 61,
+          "netProfit": 35,
+          "grossMargin": 59.6,
+          "operatingMargin": null,
+          "expenseRatio": null,
+          "reportDate": "2025-09-30",
+          "releaseDate": "2025-10-30",
+          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
+          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
+        },
+        {
+          "period": "25Q4",
+          "revenue": 113.8,
+          "grossProfit": 68.1,
+          "netProfit": 34.5,
+          "grossMargin": 59.8,
+          "operatingMargin": null,
+          "expenseRatio": null,
+          "reportDate": "2025-12-31",
+          "releaseDate": "2026-02-04",
+          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
+          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
+        },
+        {
+          "period": "26Q1",
+          "revenue": 109.9,
+          "grossProfit": 68.6,
+          "netProfit": 62.6,
+          "grossMargin": 62.4,
+          "operatingMargin": 36.1,
+          "expenseRatio": 26.3,
+          "reportDate": "2026-03-31",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "sourceLabel": "SEC filing snapshot · comparative"
+        },
+        {
+          "period": "26Q2",
+          "revenue": 119.8,
+          "grossProfit": 73.9,
+          "netProfit": 112.2,
+          "grossMargin": 61.6,
+          "operatingMargin": 34,
+          "expenseRatio": 27.6,
+          "reportDate": "2026-06-30",
+          "releaseDate": "2026-07-23",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+          "sourceLabel": "SEC filing snapshot",
+          "quickNote": "Alphabet 2026 Q2 总营收 USD119.8bn，YoY 24.2%，归母净利润 USD112.19bn；后续重点观察核心业务增长和 AI 商业化兑现。"
+        }
+      ],
+      "segments": [
+        {
+          "name": "Google Services",
+          "revenue": 94.5,
+          "displayRevenue": "$94.5bn",
+          "share": 78.9,
+          "yoy": 14.5,
+          "qoq": null,
+          "driver": "搜索、YouTube 与网络广告仍是主体收入来源。",
+          "color": "#1d4ed8",
+          "trend": [
+            82.543,
+            94.5
+          ],
+          "trendPeriods": [
+            "25Q2",
+            "26Q2"
+          ],
+          "trendBasis": "reported"
+        },
+        {
+          "name": "Google Cloud",
+          "revenue": 24.8,
+          "displayRevenue": "$24.8bn",
+          "share": 20.7,
+          "yoy": 81.8,
+          "qoq": null,
+          "driver": "云业务受企业 AI 基础设施需求驱动。",
+          "color": "#0f766e",
+          "trend": [
+            13.624,
+            24.8
+          ],
+          "trendPeriods": [
+            "25Q2",
+            "26Q2"
+          ],
+          "trendBasis": "reported"
+        },
+        {
+          "name": "Other Bets",
+          "revenue": 0.4,
+          "displayRevenue": "$0.38bn",
+          "share": 0.3,
+          "yoy": 2.4,
+          "qoq": null,
+          "driver": "前沿项目仍处于投入和商业化验证阶段。",
+          "color": "#be123c",
+          "trend": [
+            0.373,
+            0.4
+          ],
+          "trendPeriods": [
+            "25Q2",
+            "26Q2"
+          ],
+          "trendBasis": "reported"
+        }
+      ],
+      "aiDevelopments": [
+        {
+          "title": "财报披露中的 AI 相关信息",
+          "category": "财报披露",
+          "date": "2026-07-23",
+          "status": "早期产品化",
+          "summary": "SEC CompanyFacts 提供公司级 XBRL，10-Q 分部表由确定性 filing-table parser 抽取并标记为待抽样复核。",
+          "source": "10-Q",
+          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
+        }
+      ],
+      "dataGaps": [
+        {
+          "field": "marketReaction",
+          "label": "行情反应",
+          "reason": "MARKET_DATA_UNAVAILABLE",
+          "status": "open",
+          "details": "缺少可靠公告时点或财报后首个交易日行情。"
+        }
+      ]
+    },
     {
       "id": "aeromexico",
       "name": "Aeromexico",
@@ -1347,305 +1647,6 @@
           "summary": "公告披露 Kling AI 一季度收入超过 RMB650mn，同比增长超过 300%，并披露生成式推荐、智能投放和电商 AI 工具对商业化场景的贡献。",
           "source": "Kuaishou Technology 2026 First Quarter Results Announcement",
           "sourceUrl": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0527/2026052700436.pdf"
-        }
-      ],
-      "dataGaps": [
-        {
-          "field": "marketReaction",
-          "label": "行情反应",
-          "reason": "MARKET_DATA_UNAVAILABLE",
-          "status": "open",
-          "details": "缺少可靠公告时点或财报后首个交易日行情。"
-        }
-      ]
-    },
-    {
-      "id": "alphabet",
-      "name": "Alphabet",
-      "ticker": "GOOGL / GOOG",
-      "market": "US",
-      "industry": "搜索、广告、云与 AI 基础设施",
-      "fiscalPeriod": "2026 Q2",
-      "reportDate": "2026-07-23",
-      "shareReaction": "行情反应待接入实时行情源校验。",
-      "marketReaction": {
-        "status": "unavailable",
-        "provider": "未接入",
-        "methodology": "等待可靠公告时间和历史日线行情。",
-        "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
-      },
-      "status": "已发布",
-      "aiTag": "早期产品化",
-      "dataQuality": "SEC verified",
-      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-      "sourceLabel": "SEC filing snapshot",
-      "verifiedAt": "2026-07-24T14:33:43.595Z",
-      "coverage": {
-        "periodKey": "2026Q2",
-        "financials": "official-published",
-        "parser": "validated",
-        "sourceProvider": "sec",
-        "parserProfile": "sec-companyfacts-us-tech",
-        "lastCheckedAt": "2026-07-24T14:33:43.595Z"
-      },
-      "quickNote": "Alphabet 2026 Q2 总营收 USD119.8bn，YoY 24.2%，归母净利润 USD112.19bn；后续重点观察核心业务增长和 AI 商业化兑现。",
-      "highlights": [
-        "总营收 USD119.8bn，YoY 24.2%，QoQ 9%。",
-        "毛利率 61.6%，归母净利润 YoY 297.9%。",
-        "Google Services 收入 USD94.54bn，占比 78.9%。"
-      ],
-      "risks": [
-        "Other Bets YoY 2.4%，是本期需要跟踪的业务分部。",
-        "市场反应和一致预期差异尚未接入实时行情源。",
-        "AI 收入贡献仅采用官方披露口径，未披露部分不做推断。"
-      ],
-      "metrics": [
-        {
-          "label": "总营收",
-          "shortLabel": "Revenue",
-          "value": 119.796,
-          "displayValue": "$119.8bn",
-          "unit": "USD",
-          "yoy": 24.2,
-          "qoq": 9,
-          "source": "SEC CompanyFacts us-gaap:Revenues frame=CY2026Q2; 2026-04-01 to 2026-06-30; filed 2026-07-23.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "rank": "官方披露"
-        },
-        {
-          "label": "毛利润",
-          "shortLabel": "Gross Profit",
-          "value": 73.853,
-          "displayValue": "$73.9bn",
-          "unit": "USD",
-          "yoy": 28.7,
-          "qoq": 7.6,
-          "source": "Derived from SEC CompanyFacts revenue less cost of revenue.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "rank": "官方披露"
-        },
-        {
-          "label": "毛利率",
-          "shortLabel": "Gross Margin",
-          "value": 61.6,
-          "displayValue": "61.6%",
-          "unit": "%",
-          "yoy": 2.1,
-          "qoq": -0.8,
-          "source": "Derived from SEC CompanyFacts gross profit divided by revenue.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "rank": "衍生指标"
-        },
-        {
-          "label": "营业利润",
-          "shortLabel": "Operating Profit",
-          "value": 40.77,
-          "displayValue": "$40.8bn",
-          "unit": "USD",
-          "yoy": 30.4,
-          "qoq": 2.7,
-          "source": "SEC CompanyFacts us-gaap:OperatingIncomeLoss frame=CY2026Q2; 2026-04-01 to 2026-06-30; filed 2026-07-23.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "rank": "官方披露"
-        },
-        {
-          "label": "营业利润率",
-          "shortLabel": "Operating Margin",
-          "value": 34,
-          "displayValue": "34.0%",
-          "unit": "%",
-          "yoy": 1.6,
-          "qoq": -2.1,
-          "source": "Derived from SEC CompanyFacts operating profit divided by revenue.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "rank": "衍生指标"
-        },
-        {
-          "label": "归母净利润",
-          "shortLabel": "Net Income",
-          "value": 112.193,
-          "displayValue": "$112.2bn",
-          "unit": "USD",
-          "yoy": 297.9,
-          "qoq": 79.3,
-          "source": "SEC CompanyFacts us-gaap:NetIncomeLoss frame=CY2026Q2; 2026-04-01 to 2026-06-30; filed 2026-07-23.",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "rank": "官方披露"
-        }
-      ],
-      "quarters": [
-        {
-          "period": "24Q3",
-          "revenue": 88.3,
-          "grossProfit": 51.8,
-          "netProfit": 26.3,
-          "grossMargin": 58.7,
-          "operatingMargin": null,
-          "expenseRatio": null,
-          "reportDate": "2024-09-30",
-          "releaseDate": "2025-10-30",
-          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
-          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
-        },
-        {
-          "period": "24Q4",
-          "revenue": 96.5,
-          "grossProfit": 55.9,
-          "netProfit": 26.5,
-          "grossMargin": 57.9,
-          "operatingMargin": null,
-          "expenseRatio": null,
-          "reportDate": "2024-12-31",
-          "releaseDate": "2026-02-04",
-          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
-          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
-        },
-        {
-          "period": "25Q1",
-          "revenue": 90.2,
-          "grossProfit": 53.9,
-          "netProfit": 34.5,
-          "grossMargin": 59.7,
-          "operatingMargin": null,
-          "expenseRatio": null,
-          "reportDate": "2025-03-31",
-          "releaseDate": "2026-04-30",
-          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
-          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
-        },
-        {
-          "period": "25Q2",
-          "revenue": 96.4,
-          "grossProfit": 57.4,
-          "netProfit": 28.2,
-          "grossMargin": 59.5,
-          "operatingMargin": 32.4,
-          "expenseRatio": 27.1,
-          "reportDate": "2025-06-30",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "sourceLabel": "SEC filing snapshot · comparative"
-        },
-        {
-          "period": "25Q3",
-          "revenue": 102.3,
-          "grossProfit": 61,
-          "netProfit": 35,
-          "grossMargin": 59.6,
-          "operatingMargin": null,
-          "expenseRatio": null,
-          "reportDate": "2025-09-30",
-          "releaseDate": "2025-10-30",
-          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
-          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
-        },
-        {
-          "period": "25Q4",
-          "revenue": 113.8,
-          "grossProfit": 68.1,
-          "netProfit": 34.5,
-          "grossMargin": 59.8,
-          "operatingMargin": null,
-          "expenseRatio": null,
-          "reportDate": "2025-12-31",
-          "releaseDate": "2026-02-04",
-          "sourceUrl": "https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=GOOGL&type=web&color=w#/cwfx/zyzb",
-          "sourceLabel": "AkShare / EastMoney third-party snapshot · comparative"
-        },
-        {
-          "period": "26Q1",
-          "revenue": 109.9,
-          "grossProfit": 68.6,
-          "netProfit": 62.6,
-          "grossMargin": 62.4,
-          "operatingMargin": 36.1,
-          "expenseRatio": 26.3,
-          "reportDate": "2026-03-31",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "sourceLabel": "SEC filing snapshot · comparative"
-        },
-        {
-          "period": "26Q2",
-          "revenue": 119.8,
-          "grossProfit": 73.9,
-          "netProfit": 112.2,
-          "grossMargin": 61.6,
-          "operatingMargin": 34,
-          "expenseRatio": 27.6,
-          "reportDate": "2026-06-30",
-          "releaseDate": "2026-07-23",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
-          "sourceLabel": "SEC filing snapshot",
-          "quickNote": "Alphabet 2026 Q2 总营收 USD119.8bn，YoY 24.2%，归母净利润 USD112.19bn；后续重点观察核心业务增长和 AI 商业化兑现。"
-        }
-      ],
-      "segments": [
-        {
-          "name": "Google Services",
-          "revenue": 94.5,
-          "displayRevenue": "$94.5bn",
-          "share": 78.9,
-          "yoy": 14.5,
-          "qoq": null,
-          "driver": "搜索、YouTube 与网络广告仍是主体收入来源。",
-          "color": "#1d4ed8",
-          "trend": [
-            82.543,
-            94.5
-          ],
-          "trendPeriods": [
-            "25Q2",
-            "26Q2"
-          ],
-          "trendBasis": "reported"
-        },
-        {
-          "name": "Google Cloud",
-          "revenue": 24.8,
-          "displayRevenue": "$24.8bn",
-          "share": 20.7,
-          "yoy": 81.8,
-          "qoq": null,
-          "driver": "云业务受企业 AI 基础设施需求驱动。",
-          "color": "#0f766e",
-          "trend": [
-            13.624,
-            24.8
-          ],
-          "trendPeriods": [
-            "25Q2",
-            "26Q2"
-          ],
-          "trendBasis": "reported"
-        },
-        {
-          "name": "Other Bets",
-          "revenue": 0.4,
-          "displayRevenue": "$0.38bn",
-          "share": 0.3,
-          "yoy": 2.4,
-          "qoq": null,
-          "driver": "前沿项目仍处于投入和商业化验证阶段。",
-          "color": "#be123c",
-          "trend": [
-            0.373,
-            0.4
-          ],
-          "trendPeriods": [
-            "25Q2",
-            "26Q2"
-          ],
-          "trendBasis": "reported"
-        }
-      ],
-      "aiDevelopments": [
-        {
-          "title": "财报披露中的 AI 相关信息",
-          "category": "财报披露",
-          "date": "2026-07-23",
-          "status": "早期产品化",
-          "summary": "SEC CompanyFacts 提供公司级 XBRL，10-Q 分部表由确定性 filing-table parser 抽取并标记为待抽样复核。",
-          "source": "10-Q",
-          "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm"
         }
       ],
       "dataGaps": [

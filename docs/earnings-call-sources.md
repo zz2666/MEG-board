@@ -1,6 +1,6 @@
 # Earnings Call 来源验证记录
 
-最近复核：2026-07-24（来源明细沿用 2026-07-17 逐项验证）。
+最近复核：2026-07-28（补充 SEC 2006-2026 历史样本、CNINFO 全历史检索和官方回放状态）。
 
 | 来源 | 实测结果 | 项目决策 |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 
 1. HTML/PDF transcript：原文解析后标记 `materialType=transcript`、`official-verbatim`。
 2. prepared remarks、演示材料或投资者关系活动记录：作为官方电话会材料展示，标记 `materialType=prepared-remarks`、`official-non-verbatim`，UI 明确提示不是逐字稿。
-3. webcast/audio：下载回放；配置 `ASR_API_KEY` 后提交 `/audio/transcriptions`，保存机器文本并标记 `materialType=audio-asr`、`machine-generated-pending-review`。没有 ASR 凭证时会继续走后备 Provider，不会伪造逐字稿。
+3. webcast/audio：解析并抽取回放；配置 OpenAI-compatible ASR，或配置不需要 Key 的 `multipart-pcm` 服务后，保存机器文本并标记 `materialType=audio-asr`、`machine-generated-pending-review`。没有可用 ASR 时会继续走后备 Provider，不会伪造逐字稿。
 
 已为 tracking list 全部公司配置默认期次或专属官网入口。京东、快手、哔哩哔哩、美团、美图、知乎、携程还保存了已核验的官方回放 URL；脚本即使没有 ASR 凭证，也会在失败结果中打印 `officialReplayUrls`，不再把“已找到官网回放但尚未转写”误报成“没有信息源”。所有发现结果都会保留 `discoveredFrom` 和（ASR 时）`mediaUrl`。
 
@@ -34,6 +34,73 @@
 7. 人工粘贴或上传文本、HTML、PDF。
 
 Provider 失败会继续尝试后备来源。API Key 仅通过服务端环境变量读取，不写入 URL 日志或客户端响应。
+
+## 官方回放转写流程
+
+### Media Server 回放
+
+`edge.media-server.com/mmc/p/<hash>` 不是音频文件，而是播放器入口。适配器按公开播放器协议完成以下步骤：
+
+1. 从 landing HTML 读取 `VERSIONTIME` 和 `PLAYER_HASH`，初始化 player session 并保留 Cookie、`player_view_id` 和语言。
+2. 如果播放器要求 guestbook，只提交 `container=GUESTBOOK` 的真实输入字段。`welcome` 等 `container=LAYOUT` 的页面配置不能当作必填输入；当前通用值为非个人化的 Research 身份，携程的必填 `salutation` 使用播放器接受的 `Mr.`。
+3. 注册后读取 playlist/item hash，再加载 item payload；优先取 `clip.master_path`，否则取 `clip.meta_path`，得到真实 HLS URL。成功结果按 replay URL 缓存；本轮六条已验证的 HLS 元数据也固化在公司配置中，后续官网入口瞬时失败时仍可继续使用最近一次已验证结果。
+4. `ffmpeg-static` 在当前环境直接读这些 HTTPS 加密 HLS 时会崩溃，因此本地启动仅监听 `127.0.0.1` 的 HTTP relay。relay 只允许同一上游主机，转发 Range，并解析同主机的 HLS 分片和 AES-128 key。直接 MP4 同样通过 Range 读取，不会先下载 4GB 原视频。
+
+2026-07-29 实测解析成功的回放如下；这些媒体 URL 由播放器动态解析，生产任务仍以配置中的官方 replay URL 为入口：
+
+| 公司 | 期次 | 回放结果 |
+| --- | --- | --- |
+| Aeromexico | 2026 Q2 | `tvzukdqq_en_enc1_audio_part1.m3u8`，标题和 2026-07-14 举办时间已读出。 |
+| 京东 | 2026 Q1 | `qomeu8n9_en_enc2_audio_part1.m3u8`，标题和 2026-05-12 举办时间已读出。 |
+| 快手 | 2026 Q1 | `o3o739my_en_enc1_audio_part1.m3u8`，标题和 2026-05-27 举办时间已读出。 |
+| 美团 | 2026 Q1 | `g4tb9oyb_en_enc1_audio_part1.m3u8`，标题和 2026-06-01 举办时间已读出。 |
+| 美图 | 2025 FY | 官网直链 MP4；已验证对 4.05GB 文件按 Range 抽取 PCM。 |
+| 知乎 | 2026 Q1 | `pan6sbtt_en_enc1_audio_part1.m3u8`，标题和 2026-06-03 举办时间已读出。 |
+| 携程 | 2026 Q1 | `ge5wo4h6_en_enc1_part1.m3u8`，标题和 2026-06-25 举办时间已读出。 |
+
+### PCM、分段与断点恢复
+
+运行一次完整音频准备：
+
+```bash
+npm run asr:prepare -- --company aeromexico,jd,kuaishou,meituan,meitu,zhihu,trip
+```
+
+输出统一为 16kHz、单声道、16-bit little-endian PCM。PCM 以“源 URL + 采样率 + 声道数”的 SHA-256 缓存到 `.cache/earnings-calls/asr/pcm`；写入使用临时文件后原子 rename，失败不会留下可误用的半文件。ASR 初始以最多 600 秒分段；若 forced-aligner OOM，失败段自动二分为 300、150、75 秒，必要时继续到约 `ASR_MIN_CHUNK_SECONDS`（默认 10 秒），不会重跑已成功的大段。成功文字按“服务地址 + 模型 + PCM 内容”缓存到 `transcripts`；后续重跑会跳过已完成分段。
+
+逐家转写并写入 snapshot：
+
+```bash
+npm run refresh:calls -- --company aeromexico --period "2026 Q2" --no-llm
+npm run refresh:calls -- --company jd --period "2026 Q1" --no-llm
+npm run refresh:calls -- --company kuaishou --period "2026 Q1" --no-llm
+npm run refresh:calls -- --company meituan --period "2026 Q1" --no-llm
+npm run refresh:calls -- --company meitu --period "2025 FY" --no-llm
+npm run refresh:calls -- --company zhihu --period "2026 Q1" --no-llm
+npm run refresh:calls -- --company trip --period "2026 Q1" --no-llm
+```
+
+### ASR 故障诊断
+
+开发 PCM 服务先检查 `GET http://10.138.183.147:8017/health`。重点看 `max_audio_seconds`、`queue_size`、`completed/failed`、`disable_align` 和 `last_error`。当前服务声明单段最多 600 秒；若 `last_error` 为 forced-aligner `CUDA out of memory`，即使上游 Qwen3-ASR 已完成也不会返回正文。OpenAPI 没有由客户端关闭 aligner 的参数，8007 上游只监听远端 localhost，当前机器不能直连，因此不要用高频重试加重队列；等待 GPU 释放、由服务维护者释放显存，或等待健康页显示服务端 `disable_align=true` 后，重新执行同一条 `refresh:calls` 即可从缓存续跑。
+
+入库后必须核对 `materialType=audio-asr`、`verification=machine-generated-pending-review`、`status=needs-review`、正文长度和 `source.mediaUrl`。最后运行 `npm run coverage:report`、`npm test`、`npx tsc --noEmit` 和 `git diff --check`。
+
+### 2026-07-29 七场转写结果
+
+七场官方回放已全部完成 PCM 准备、ASR、snapshot 入库和覆盖报告刷新。ASR 块只作为审核边界，speaker 固定为 `ASR segment N`，不把分段边界伪装成真实说话人；所有记录保持待人工复核状态。
+
+| 公司 | 期次 | 音频时长 | ASR 字符 | 分段 | 入库状态 |
+| --- | --- | ---: | ---: | ---: | --- |
+| Aeromexico | 2026 Q2 | 43:32 | 37,630 | 5 | `needs-review` |
+| 京东 | 2026 Q1 | 80:23 | 47,901 | 9 | `needs-review` |
+| 快手 | 2026 Q1 | 66:17 | 52,783 | 7 | `needs-review` |
+| 美团 | 2026 Q1 | 58:21 | 41,286 | 6 | `needs-review` |
+| 美图 | 2025 FY | 69:38 | 20,913 | 7 | `needs-review` |
+| 知乎 | 2026 Q1 | 59:34 | 38,877 | 6 | `needs-review` |
+| 携程 | 2026 Q1 | 49:10 | 37,545 | 5 | `needs-review` |
+
+合计约 7 小时 7 分钟、276,935 字符。覆盖报告中七家均为 `earningsCall=machine-generated-pending-review`、`earningsCallSourceStatus=material-published`，不再是 `official-media-only`。
 
 ## 2026-07-15 批量实测
 
@@ -102,3 +169,33 @@ Provider 失败会继续尝试后备来源。API Key 仅通过服务端环境变
 3. 生产采集可部署香港、新加坡或美国的低频只读 Worker，记录出口地区、HTTP 状态、最终 URL、HTML/文件哈希和抓取时间，再同步回主服务。
 4. 无法获得媒体直链时，联系公司 IR 索取归档回放或文字稿，或接入具备内容授权的第三方 transcript Provider。
 5. 缺失状态应细分为：中文在线 `not_published`；微博 `official_replay_confirmed/access_denied`；网易 `official_replay_confirmed/upstream_timeout`；百度 `official_replay_confirmed/network_unreachable`。
+
+## 2026-07-28 历史披露结论
+
+本轮对五家“没有解析成功/没有可用资源”的公司做了逐项补查。SEC 6-K 只作为公司确实召开电话会、提供 webcast/replay 的证据，不把新闻稿正文当成 transcript；中文在线使用巨潮官方公告，开源项目只作为发现线索，不绕过内容授权。
+
+| 公司 | 历史电话会披露 | 已核验的官方证据 | 当前可落地状态 |
+| --- | --- | --- | --- |
+| Aeromexico | 美国重新上市后的 2025 Q3、2025 FY、2026 Q1、2026 Q2 均在 SEC 6-K/业绩附件中给出 webcast；对应回放为 [`ewusf8an`](https://edge.media-server.com/mmc/p/ewusf8an)、[`38azfj59`](https://edge.media-server.com/mmc/p/38azfj59)、[`ta78xgyw`](https://edge.media-server.com/mmc/p/ta78xgyw)、[`jid2bv5a`](https://edge.media-server.com/mmc/p/jid2bv5a/)。 | [2025 Q3 Exhibit](https://www.sec.gov/Archives/edgar/data/1561861/000119312525276200/d39921dex992.htm)、[2025 FY Exhibit](https://www.sec.gov/Archives/edgar/data/1561861/000119312526052732/d89476dex991.htm)、[2026 Q1 Exhibit](https://www.sec.gov/Archives/edgar/data/1561861/000119312526171463/d332308dex991.htm)、[2026 Q2 Exhibit](https://www.sec.gov/Archives/edgar/data/1561861/000119312526302103/d112634dex991.htm)。 | `official-media-only`；已有官方媒体 URL，待 ASR/人工校验，不再标记为无资源。 |
+| 中文在线 | 2014-2020 年度公告标题为“网上说明会”，2021-2025 年为“业绩说明会”；未发现季度电话会制度。全历史 CNINFO 检索未命中“投资者关系活动记录”“机构调研”“电话会议”会后材料。 | [2026 年度业绩说明会会前公告](https://static.cninfo.com.cn/finalpage/2026-05-07/1225282622.PDF)。 | `not-published`；只有会前通知，不能入电话会库；需公司授权纪要/回放或人工材料。 |
+| 微博 | 自 2014 IPO 至 2026 Q1 均按季度披露管理层 conference call；历史样本同时给出 live webcast 和电话 replay，近年改为预注册后发送拨入信息。 | [2014 Q1](https://www.sec.gov/Archives/edgar/data/1595761/000119312514210710/d733345d6k.htm)、[2018 Q1](https://www.sec.gov/Archives/edgar/data/1595761/000110465918031881/a18-13196_1ex99d1.htm)、[2022 Q1](https://www.sec.gov/Archives/edgar/data/1595761/000110465922062210/tm2215814d1_ex99-1.htm)、[2026 Q1](https://www.sec.gov/Archives/edgar/data/1595761/000110465926067141/tm2615571d1_ex99-1.htm)。 | `official-replay-confirmed-access-denied`；2026 Q1 注册页为 [`BIb549...`](https://register-conf.media-server.com/register/BIb549b1f6935046d98b52a0fe61be918e)，事件已完成但 IR/CDN 返回 403，未暴露稳定媒体 URL。 |
+| 网易 | 至少从 2006 Q2 起每季披露 conference/teleconference、同步 live webcast、电话 replay；2006 Q2 写明 webcast 保留 90 天，2006 Q3 起写明 IR 归档 12 个月，之后延续到 2026 Q1。 | [2006 Q2](https://www.sec.gov/Archives/edgar/data/1110646/000119312506114276/d6k.htm)、[2006 Q4](https://www.sec.gov/Archives/edgar/data/1110646/000119312506227432/d6k.htm)、[2009 FY](https://www.sec.gov/Archives/edgar/data/1110646/000119312509038037/d6k.htm)、[2026 Q1](https://www.sec.gov/Archives/edgar/data/1110646/000110465926064764/tm2615053d1_ex99-1.htm)。 | `official-replay-confirmed-upstream-timeout`；当前 SEC 只给出 IR 入口，网易 IR/feed 在采集出口超时，无法提取媒体。 |
+| 百度 | 至少从 2006 Q2 起每季披露 earnings conference call、电话 replay 和 IR live/archived webcast；2006-2007 样本可见 replay 一周左右，2026 Q1 仍保留 archived webcast。 | [2006 Q2](https://www.sec.gov/Archives/edgar/data/1329099/000119312506106844/d6k.htm)、[2006 Q4](https://www.sec.gov/Archives/edgar/data/1329099/000119312506219843/d6k.htm)、[2007 Q1](https://www.sec.gov/Archives/edgar/data/1329099/000119312507094780/d6k.htm)、[2026 Q1](https://www.sec.gov/Archives/edgar/data/1329099/000119312526228123/d156481dex991.htm)。 | `official-replay-confirmed-network-unreachable`；2026 Q1 注册页为 [`10054331-iu876y`](https://s1.c-conf.com/diamondpass/10054331-iu876y.html)，百度 IR/CDN 在当前出口不可达。 |
+
+### 历史样本的关键细节
+
+- 网易 2006 Q2 的官方公告明确写出电话拨入、live webcast、电话 replay 截止日和 90 天 archived webcast；同年 Q3 已变为 IR 页面保留 12 个月，说明“当前回放过期”不等于“历史上没有电话会”。
+- 百度 2006 Q2/Q4 和 2007 Q1 的 SEC 公告均明确写出 replay 截止日以及 `live and archived webcast`；这是一条自上市早期延续至今的季度披露惯例。
+- 微博 2014 Q1、2018 Q1 和 2026 Q1 的公告均含 conference-call 段落；2022 Q1 改为预注册，但仍同时承诺 live webcast 和 telephone replay。
+- Aeromexico 的历史证据集中在 2025 年美国重新上市后的 SEC 6-K，当前 Q2 直链已写入 `company-config.ts`，可以直接进入媒体/ASR 队列。
+
+### 开源/API 路线复核
+
+| 项目 | 结果 | 处理 |
+| --- | --- | --- |
+| [`tomstocks-ai/earnings_fetcher`](https://github.com/tomstocks-ai/earnings_fetcher) | SEC-only 取数，仓库未见许可证；不能恢复未在 SEC 备案的逐字稿。 | 不接入生产。 |
+| [`johnisanerd/Apify-Earnings-Call-Transcript-API`](https://github.com/johnisanerd/Apify-Earnings-Call-Transcript-API) | 依赖 Apify token，仓库未见许可证；五家公司覆盖范围无法从公开样例确认。 | 仅作线索。 |
+| [`krichards-gr/earnings-call-collector`](https://github.com/krichards-gr/earnings-call-collector) | 未授权的 DefeatBeta/Hugging Face 包装器，部署依赖较重。 | 不放入在线请求链。 |
+| [`Rogersurf/earnings-call-transcripts`](https://huggingface.co/datasets/Rogersurf/earnings-call-transcripts) | 约 440 MB Parquet，标注 research/educational-only；数据服务本轮超时，未能可靠核验五家 ticker 覆盖。 | 只能离线研究，不能直接对外再分发。 |
+
+GitHub API 本轮达到匿名 rate limit；因此没有把“搜索不到”当作“项目不存在”，也没有用未验证的第三方数据替代 SEC/CNINFO 官方证据。当前实现优先保留官方来源、记录证据链接和访问障碍，等有合规网络出口或授权媒体后再做 ASR。

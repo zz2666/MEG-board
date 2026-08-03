@@ -3,7 +3,9 @@ import { PDFParse } from "pdf-parse";
 import { discoverCninfoEarningsCallMaterials } from "@/lib/sources/cninfo";
 import { htmlToText } from "@/lib/sources/sec";
 import type { CompanySourceConfig } from "@/lib/sources/types";
-import { normalizePlainTranscript, parsePeriodLabel } from "./normalize";
+import { asrConfigured, prepareAsrAudio, prepareAsrAudioFromUrl, transcribePcmAudio } from "./asr";
+import { resolveMediaServerReplay } from "./media-server";
+import { normalizeAsrTranscript, normalizePlainTranscript, parsePeriodLabel } from "./normalize";
 import type {
   EarningsCallMaterialType,
   EarningsCallProviderResult,
@@ -13,8 +15,6 @@ import type {
 const MAX_PAGE_BYTES = 5 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const MAX_AUDIO_BYTES = Number(process.env.ASR_MAX_FILE_BYTES ?? 25 * 1024 * 1024);
-const ASR_TIMEOUT_MS = Number(process.env.ASR_TIMEOUT_MS ?? 120_000);
-const ASR_MAX_ATTEMPTS = Math.max(1, Number(process.env.ASR_MAX_ATTEMPTS ?? 3));
 const MAX_PAGES = Number(process.env.OFFICIAL_IR_MAX_PAGES ?? 8);
 const FETCH_TIMEOUT_MS = Number(process.env.OFFICIAL_IR_FETCH_TIMEOUT_MS ?? 12_000);
 const TOTAL_TIMEOUT_MS = Number(process.env.OFFICIAL_IR_TOTAL_TIMEOUT_MS ?? 60_000);
@@ -165,7 +165,7 @@ function periodMatches(value: string, periodLabel: string) {
   return hasYear && Boolean(quarterTerms[period.fiscalQuarter]?.test(lower));
 }
 
-function readableHtmlText(html: string) {
+export function readableHtmlText(html: string) {
   return decodeHtml(
     html
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -420,42 +420,6 @@ function candidateFor(link: OfficialLink, pageUrl: string, _pageContext: string,
   return { ...link, kind, score: baseScore + periodSignal(value, periodLabel) + pageBoost, discoveredFrom: pageUrl };
 }
 
-async function transcribeAudio(bytes: Buffer, fileName: string, contentType: string) {
-  const apiKey = process.env.ASR_API_KEY?.trim();
-  if (!apiKey) return null;
-  const endpoint = `${(process.env.ASR_BASE_URL?.trim() || "https://api.openai.com/v1").replace(/\/$/, "")}/audio/transcriptions`;
-  const form = new FormData();
-  form.append("file", new Blob([new Uint8Array(bytes)], { type: contentType || "audio/mpeg" }), fileName);
-  form.append("model", process.env.ASR_MODEL?.trim() || "gpt-4o-mini-transcribe");
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= ASR_MAX_ATTEMPTS; attempt += 1) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), ASR_TIMEOUT_MS);
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${apiKey}` },
-        body: form,
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
-        throw new Error(`ASR endpoint returned HTTP ${response.status}${retryable ? " (retryable)" : ""}`);
-      }
-      const payload = (await response.json()) as { text?: string };
-      return payload.text?.trim() || null;
-    } catch (error) {
-      lastError = error;
-      const retryable = error instanceof Error && /retryable|abort|fetch/i.test(error.message);
-      if (!retryable || attempt === ASR_MAX_ATTEMPTS) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** (attempt - 1)));
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("ASR transcription failed");
-}
-
 async function processAudioCandidate(
   candidate: OfficialCandidate,
   config: CompanySourceConfig,
@@ -465,8 +429,66 @@ async function processAudioCandidate(
   deadlineAt: number,
   depth = 0,
 ): Promise<EarningsCallProviderResult | null> {
-  if (!process.env.ASR_API_KEY?.trim() || depth > 2 || seen.has(candidate.url) || Date.now() >= deadlineAt) return null;
+  if (!asrConfigured() || depth > 2 || seen.has(candidate.url) || Date.now() >= deadlineAt) return null;
   seen.add(candidate.url);
+  if (/https:\/\/[^/]*media-server\.com\/mmc\/p\//i.test(candidate.url)) {
+    let resolved;
+    try {
+      resolved = await resolveMediaServerReplay(candidate.url, FETCH_TIMEOUT_MS * 2);
+    } catch (error) {
+      resolved = config.officialEarningsCallReplayMedia?.find((item) => item.replayUrl === candidate.url);
+      if (!resolved) throw error;
+    }
+    const audio = await prepareAsrAudioFromUrl(resolved.mediaUrl);
+    const transcript = await transcribePcmAudio(audio);
+    if (!transcript || transcript.length < 220) return null;
+    return {
+      companyId: config.id,
+      periodLabel,
+      title: resolved.title || `${config.name} ${periodLabel} Earnings Call`,
+      heldAt: resolved.heldAt,
+      sourceUrl: candidate.url,
+      rawText: transcript,
+      transcript: normalizeAsrTranscript(transcript),
+      source: {
+        provider: "official-ir",
+        label: "Official webcast audio; ASR generated (pending verification)",
+        url: candidate.url,
+        quality: "official",
+        usageRights: "internal-summary-only",
+        materialType: "audio-asr",
+        verbatim: false,
+        verification: "machine-generated-pending-review",
+        discoveredFrom: candidate.discoveredFrom || rootUrl,
+        mediaUrl: resolved.mediaUrl,
+      },
+    };
+  }
+  if (/\.(?:mp3|m4a|wav|mp4|webm|m3u8)(?:$|[?#])/i.test(candidate.url)) {
+    const audio = await prepareAsrAudioFromUrl(candidate.url);
+    const transcript = await transcribePcmAudio(audio);
+    if (!transcript || transcript.length < 220) return null;
+    return {
+      companyId: config.id,
+      periodLabel,
+      title: `${config.name} ${periodLabel} Earnings Call`,
+      sourceUrl: candidate.url,
+      rawText: transcript,
+      transcript: normalizeAsrTranscript(transcript),
+      source: {
+        provider: "official-ir",
+        label: "Official webcast audio; ASR generated (pending verification)",
+        url: candidate.url,
+        quality: "official",
+        usageRights: "internal-summary-only",
+        materialType: "audio-asr",
+        verbatim: false,
+        verification: "machine-generated-pending-review",
+        discoveredFrom: candidate.discoveredFrom || rootUrl,
+        mediaUrl: candidate.url,
+      },
+    };
+  }
   const resource = await fetchBytes(candidate.url, MAX_AUDIO_BYTES, Math.min(FETCH_TIMEOUT_MS, deadlineAt - Date.now()));
   if (resource.contentType.includes("html") || /\.(?:html?|aspx?)(?:$|\?)/i.test(resource.url)) {
     const html = resource.bytes.toString("utf8");
@@ -479,7 +501,9 @@ async function processAudioCandidate(
     }
     return null;
   }
-  const transcript = await transcribeAudio(resource.bytes, resource.url.split("/").pop() || "earnings-call.mp3", resource.contentType);
+  const fileName = resource.url.split("/").pop() || "earnings-call.audio";
+  const audio = await prepareAsrAudio(resource.bytes, fileName, resource.contentType);
+  const transcript = await transcribePcmAudio(audio);
   if (!transcript || transcript.length < 220) return null;
   return {
     companyId: config.id,
@@ -487,6 +511,7 @@ async function processAudioCandidate(
     title: `${config.name} ${periodLabel} Earnings Call`,
     sourceUrl: resource.url,
     rawText: transcript,
+    transcript: normalizeAsrTranscript(transcript),
     source: {
       provider: "official-ir",
       label: "Official webcast audio; ASR generated (pending verification)",
@@ -564,6 +589,35 @@ export async function discoverOfficialEarningsCall(
   const candidates = new Map<string, OfficialCandidate>();
   const rootUrl = seeds[0] ?? config.irUrl ?? "";
   const deadlineAt = Date.now() + TOTAL_TIMEOUT_MS;
+  const configuredReplayUrls = config.officialEarningsCallReplayUrls ?? [];
+  const configuredReplayErrors: string[] = [];
+  if (configuredReplayUrls.length && !asrConfigured()) {
+    throw new Error(
+      `Official webcast found for ${config.name} ${normalizedPeriod}, but no ASR provider is configured: ${configuredReplayUrls.join(", ")}`,
+    );
+  }
+  const seenAudio = new Set<string>();
+  for (const replayUrl of configuredReplayUrls) {
+    try {
+      const audio = await processAudioCandidate(
+        {
+          url: replayUrl,
+          label: "Configured official earnings-call replay",
+          kind: "audio-asr",
+          score: 200,
+          discoveredFrom: rootUrl,
+        },
+        config,
+        normalizedPeriod,
+        rootUrl,
+        seenAudio,
+        Date.now() + TOTAL_TIMEOUT_MS,
+      );
+      if (audio) return audio;
+    } catch (error) {
+      configuredReplayErrors.push(error instanceof Error ? error.message : String(error));
+    }
+  }
   try {
     for (const candidate of await q4FinancialCandidates(config, normalizedPeriod, deadlineAt)) {
       candidates.set(candidate.url, candidate);
@@ -617,8 +671,6 @@ export async function discoverOfficialEarningsCall(
     )
     .slice(0, 4)
     .map((candidate) => candidate.url);
-  const configuredReplayUrls = config.officialEarningsCallReplayUrls ?? [];
-  const seenAudio = new Set<string>();
   for (const candidate of sorted.slice(0, 16)) {
     if (Date.now() >= deadlineAt) break;
     try {
@@ -655,10 +707,13 @@ export async function discoverOfficialEarningsCall(
     }
   }
   const replayUrls = [...new Set([...officialAudioUrls, ...configuredReplayUrls])];
-  if (replayUrls.length && !process.env.ASR_API_KEY?.trim()) {
+  if (replayUrls.length && !asrConfigured()) {
     throw new Error(
-      `Official webcast found for ${config.name} ${normalizedPeriod}, but no ASR_API_KEY is configured: ${replayUrls.join(", ")}`,
+      `Official webcast found for ${config.name} ${normalizedPeriod}, but no ASR provider is configured: ${replayUrls.join(", ")}`,
     );
+  }
+  if (configuredReplayErrors.length) {
+    throw new Error(`Official replay processing failed: ${configuredReplayErrors.join("; ")}`);
   }
   return null;
 }

@@ -49,6 +49,15 @@ npm run refresh:check
 
 `refresh:check` 会对全部跟踪公司执行 `no-persist`、`no-snapshot`、`check-latest` 的回归检查，逐家公司输出刷新状态，并汇总 `published / needs-review / source-only / failed` 数量。存在非 `published` 结果时命令会以非零状态退出。
 
+官方回放转写可拆成“准备音频”和“转写入库”两步。准备步骤会把 HLS/MP4 转为 PCM 并写入 `.cache/earnings-calls/asr`，中断后可复用：
+
+```bash
+npm run asr:prepare -- --company aeromexico,jd,kuaishou,meituan,meitu,zhihu,trip
+npm run refresh:calls -- --company jd --period "2026 Q1" --no-llm
+```
+
+其余公司的 `refresh:calls` 命令相同，只需替换公司和期次。ASR 生成内容固定标记为 `needs-review`，不会自动当作官方逐字稿发布。完整采集协议、故障恢复和校验清单见 `docs/earnings-call-sources.md`。
+
 本地页面默认优先读取 `data/earnings-snapshot.json`，所以即使没有 PostgreSQL 和 OpenAI key，也能打开 dashboard 查看已有 snapshot 数据。
 
 ## 财务看板怎么用
@@ -254,7 +263,8 @@ LLM 相关代码：
 - 对已入库逐字稿批量生成/刷新标准化 AI 解析：`npm run analyze:calls -- --all --force`；单家公司使用 `--company apple`。
 - 只刷新全局中文核心结论并重算 speaker/Q&A 结构：`npm run analyze:calls -- --all --headlines --force`。
 - tracking list 中的公司都配置了默认期次或官网专属发现入口；批量运行 `npm run refresh:calls -- --all --discover-only`，加 `--no-llm` 可用抽取式摘要入库。官方回放但没有 ASR 凭证时，脚本返回 `official-media-only` 并输出 `officialReplayUrls`，不会把回放误报成逐字稿。
-- webcast/audio 只有在配置 `ASR_API_KEY` 后才会下载并调用语音识别，结果标记为“ASR 生成、待校验”。
+- webcast/audio 只有在配置 ASR 凭证或自建 PCM 接口后才会下载并调用语音识别，结果标记为“ASR 生成、待校验”。
+- 单独验收开发提供的 PCM 文件可运行 `npm run asr:transcribe -- --file /path/to/call.pcm`；命令使用同一 ASR 接口、响应解析和限流队列。
 - 配置 `ALPHA_VANTAGE_API_KEY` 后，会尝试免费 `EARNINGS_CALL_TRANSCRIPT` 接口。
 - Apple 和 Microsoft 默认使用 EarningsCall 官方 SDK 对应的 demo API；配置 `EARNINGSCALL_API_KEY` 后可扩展到更多公司。
 - 配置 `REPORTIFY_API_TOKEN` 后，会在 EarningsCall API 之后尝试 Reportify；可用 `REPORTIFY_SEARCH_BODY_JSON` 覆盖私有接口请求体。
@@ -429,8 +439,23 @@ REPORTIFY_API_URL="https://api.reportify.cn/v2/search/conference-calls"
 REPORTIFY_AUTH_SCHEME="Bearer"
 REPORTIFY_SEARCH_BODY_JSON=""
 ASR_API_KEY=""
+ASR_PROTOCOL="openai"
 ASR_BASE_URL="https://api.openai.com/v1"
+ASR_TRANSCRIBE_PATH="/audio/transcriptions"
 ASR_MODEL="gpt-4o-mini-transcribe"
+ASR_MAX_FILE_BYTES="26214400"
+ASR_MAX_PCM_BYTES="268435456"
+ASR_CHUNK_SECONDS="600"
+ASR_MIN_CHUNK_SECONDS="10"
+ASR_CACHE_DIR=".cache/earnings-calls/asr"
+ASR_MEDIA_FETCH_TIMEOUT_MS="300000"
+MEDIA_SERVER_CACHE_DIR=".cache/earnings-calls/asr/media-server"
+ASR_TIMEOUT_MS="1800000"
+ASR_MAX_ATTEMPTS="3"
+ASR_REQUEST_INTERVAL_MS="2000"
+ASR_MAX_REQUEST_INTERVAL_MS="60000"
+ASR_PCM_SAMPLE_RATE="16000"
+ASR_PCM_CHANNELS="1"
 OFFICIAL_IR_FETCH_TIMEOUT_MS="12000"
 OFFICIAL_IR_MAX_PAGES="8"
 OFFICIAL_IR_TOTAL_TIMEOUT_MS="60000"
@@ -451,9 +476,16 @@ REDIS_URL="redis://localhost:6379"
 - `API_NINJAS_API_KEY`：可选的 API Ninjas transcript Key。
 - `REPORTIFY_API_TOKEN`：可选的 Reportify token；当前接口需要有效授权，未配置时不会请求。
 - `REPORTIFY_SEARCH_BODY_JSON`：可选，覆盖 Reportify 搜索请求体，以适配账户对应的私有协议。
-- `ASR_API_KEY`：可选的音频转写凭证；未配置时官方 webcast 只会被识别为候选，不会生成伪造文本。
-- `ASR_BASE_URL` / `ASR_MODEL`：语音识别 API 地址和模型。
-- `ASR_MAX_FILE_BYTES` / `ASR_TIMEOUT_MS` / `ASR_MAX_ATTEMPTS`：ASR 上传大小、单次超时和可重试次数；默认分别为 25MB、120 秒、3 次。
+- `ASR_API_KEY`：可选的音频转写凭证；未配置时官方 webcast 只会被识别为候选，不会生成伪造文本。自建内网接口不要求鉴权时留空即可。
+- `ASR_PROTOCOL` / `ASR_BASE_URL` / `ASR_TRANSCRIBE_PATH`：语音识别协议和地址。OpenAI 兼容接口使用 `openai`；开发提供的 PCM multipart 接口使用 `multipart-pcm`、`http://10.138.183.147:8017` 和 `/transcribe`，请求只发送 `file` 字段。
+- `ASR_MODEL`：OpenAI 兼容接口的模型字段；`multipart-pcm` 接口不会发送该字段。
+- `ASR_MAX_FILE_BYTES` / `ASR_MAX_PCM_BYTES`：普通音频下载和完整 PCM 缓存的大小上限，默认分别为 25MB、256MB。媒体直链使用 Range/HLS 流式抽取，不受 25MB 原文件限制。
+- `ASR_CHUNK_SECONDS` / `ASR_MIN_CHUNK_SECONDS` / `ASR_CACHE_DIR`：PCM 分段秒数、OOM 自动二分阈值和缓存目录。`multipart-pcm` 会强制限制为最多 600 秒；若 forced-aligner OOM，当前段会自动二分到约 10 秒。完整 PCM 和每个成功分段的文字都会持久缓存。
+- `ASR_MEDIA_FETCH_TIMEOUT_MS`：本地媒体 relay 读取单个 HLS/Range 响应的超时，默认 5 分钟。
+- `MEDIA_SERVER_CACHE_DIR`：播放器 replay URL 到真实 HLS 元数据的缓存目录；官网入口瞬时失败时回退最近一次成功解析。
+- `ASR_TIMEOUT_MS` / `ASR_MAX_ATTEMPTS`：单次 ASR 超时和可重试次数，默认 30 分钟、3 次。
+- `ASR_REQUEST_INTERVAL_MS` / `ASR_MAX_REQUEST_INTERVAL_MS`：ASR 全局单请求队列的最小间隔和上限，默认 2 秒；超过 3 分钟的音频按时长线性增加间隔，避免服务器被突发请求压垮。队列在单个 Node 进程内生效；多实例部署需要把刷新任务收敛到单 worker 或接入共享队列。
+- `ASR_PCM_SAMPLE_RATE` / `ASR_PCM_CHANNELS`：PCM 约定，默认转换为 16kHz、单声道、16-bit little-endian PCM；转换使用项目依赖 `ffmpeg-static`，也可通过 `FFMPEG_PATH` 覆盖。
 - `ALLOW_THIRD_PARTY_TRANSCRIPT_DISPLAY`：是否返回第三方 API 全文，默认只返回引用片段。
 - `REDIS_URL`：预留给后续任务队列，当前未实际使用。
 

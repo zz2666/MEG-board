@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getCompanyConfig } from "@/lib/sources/company-config";
 import {
   contentHash,
+  hasBrokenTranscriptStructure,
   normalizePlainTranscript,
   parsePeriodLabel,
   standardizeTranscriptTurns,
@@ -30,6 +31,8 @@ export async function importEarningsCallMaterial(material: ImportedCallMaterial)
     turns: transcript,
     materialType: material.source.materialType,
   });
+  const missingExpectedQa = transcript.some((turn) => turn.section === "qa" && turn.role === "analyst") && !note.qaHighlights.length;
+  const brokenTranscriptStructure = hasBrokenTranscriptStructure(rawText, transcript, material.source.materialType);
   const now = new Date().toISOString();
   const record: EarningsCallRecord = {
     id: `${config.id}-${period.fiscalYear}-${period.fiscalQuarter.toLowerCase()}-${randomUUID().slice(0, 8)}`,
@@ -41,7 +44,10 @@ export async function importEarningsCallMaterial(material: ImportedCallMaterial)
     heldAt: material.heldAt,
     language: /[\u3400-\u9fff]/.test(rawText.slice(0, 5_000)) ? "zh" : "en",
     status:
-      usedLlm && material.source.verification !== "machine-generated-pending-review"
+      usedLlm &&
+      material.source.verification !== "machine-generated-pending-review" &&
+      !missingExpectedQa &&
+      !brokenTranscriptStructure
         ? "published"
         : "needs-review",
     source: material.source,
